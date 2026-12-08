@@ -138,7 +138,7 @@ function start(){call('boot').then(r=>{B=r;init()}).catch(e=>{if(!sess)return;co
 sess?start():login();
 function init(){
  const u=B.user,c=B.cfg;show($('#app'),1);try{auditNote(sessionStorage.getItem('dscda_aw')||'')}catch(e){}$('#me').innerHTML=`${esc(u.name)}<br><span class="mut">${esc(u.role)} · <a href="#" id="so">Sign out</a></span>`;$('#so').onclick=e=>{e.preventDefault();setSess('');clearNotes();location.reload()};   // the next person on this browser must not inherit it
- setInterval(()=>{if(document.hidden)return;const t=document.querySelector('.tabs .on').dataset.t;if((t==='mine'||t==='rev')&&$('#det').classList.contains('hide'))load(t)},300000);
+ setInterval(()=>{if(document.hidden||bulkBusy)return;const t=document.querySelector('.tabs .on').dataset.t;if((t==='mine'||t==='rev')&&$('#det').classList.contains('hide'))load(t)},300000);   // never reload the list in the middle of a bulk action
  fillSel($('#person'),c.people,'Select person');fillSel($('#dept'),c.depts,'Select department');fillSel($('#nature'),c.natures,'Select nature');
  if(u.role==='EMPLOYEE'){fillSel($('#person'),[u.person]);$('#person').disabled=true;$('#person').insertAdjacentHTML('afterend','<div class="lock">Set by your login</div>');if(!u.person)msg($('#fm'),'Your login has no person name set. Ask the administrator to fill the Person column on the Users tab.','e')}
  $('#modes').innerHTML=c.modes.map(m=>`<label><input type="checkbox" value="${esc(m)}"> ${esc(m)}</label>`).join('');
@@ -158,9 +158,10 @@ function init(){
  $('#f').onsubmit=submit;bar('mine',false);bar('rev',true);
  if(u.role==='MD'){show($('#tNew'),0);tab('rev')}   // the MD only reviews
 }
-function tab(t){Q=[];qi=-1;if(!$('#det').classList.contains('hide')){++dvSeq;clearRc()}   // leaving the detail screen also drops its pending work
+function tab(t){const cur=document.querySelector('.tabs .on').dataset.t,wasDet=!$('#det').classList.contains('hide');   // tapping the tab already on screen does not fetch the same list again
+ Q=[];qi=-1;if(wasDet){++dvSeq;clearRc()}   // leaving the detail screen also drops its pending work
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['new','mine','rev','smy'].forEach(s=>show($('#'+s),s===t));show($('#det'),0);
- if(t==='mine'||t==='rev')load(t);if(t==='smy')loadSum()}
+ if(t==='smy')loadSum();else if((t==='mine'||t==='rev')&&(t!==cur||wasDet))load(t)}   // coming back from a voucher always refreshes the list
 const reload=()=>{const t=document.querySelector('.tabs .on').dataset.t;if(t==='mine'||t==='rev')load(t)};
 const modes=()=>$$('#modes input:checked').map(i=>i.value);
 const ROUTE=['Conveyance','PORTER','COURIER','POSTAGE'];let rt=null,destGps='',destPick=null,seq=0,tm2,tm3,sgSeq=0,PL=null,plTok=null;
@@ -311,9 +312,9 @@ const fmtD=d=>{const x=new Date(d+'T00:00:00');return isNaN(x)?esc(d):x.toLocale
 const ACT_L={SUBMITTED:'Verify',VERIFIED:'Approve',APPROVED:'Mark paid',AUTO_APPROVED:'Mark paid'};
 const bulkOK=v=>v.canAct&&(v.status!=='SUBMITTED'||!v.flags.length);   // clean vouchers only; warnings must be opened one by one
 const rowH=v=>`<div class="row" data-id="${esc(v.id)}" tabindex="0" role="button">${bulkOK(v)?`<div class="ck" onclick="event.stopPropagation()"><input type="checkbox" data-ck="${esc(v.id)}"${SEL.has(v.id)?' checked':''} aria-label="Select ${esc(v.id)}"></div>`:''}<div class="rm"><b>${esc(v.id)}</b>${esc(v.person)} · ${esc(v.nature)}<br><span class="mut">${fmtD(v.date)}${v.desc?' · '+esc(String(v.desc).slice(0,60)):''}</span></div><div style="text-align:right"><b>${inr(v.amount)}</b><span class="pill ${esc(v.status)}">${esc(stl(v.status))}</span>${v.status==='SUBMITTED'&&!v.canAct?'<br><small class="mut">needs checking</small>':''}${v.canAct?`<br><span class="act">${{SUBMITTED:'Verify',VERIFIED:'Review &amp; approve',APPROVED:'Mark paid',AUTO_APPROVED:'Mark paid'}[v.status]||'Open'} →</span>`:''}</div></div>`;
-let SEL=new Set(),Q=[],qi=-1,curId='';const RC={};let rcSeq=0,shown=new Set(),dvSeq=0;
+let SEL=new Set(),Q=[],qi=-1,curId='';const RC={};let rcSeq=0,shown=new Set(),dvSeq=0,bulkBusy=false;
 function list(el,items,empty){SEL=new Set(items.filter(v=>v.canAct&&bulkOK(v)&&SEL.has(v.id)).map(v=>v.id));const n=items.filter(v=>v.canAct).length;
- const tb=n?`<div class="bulk"><button type="button" class="btn sec" data-q>Review one by one (${n})</button><button type="button" class="btn sec" data-all>Select all ready</button><button type="button" class="btn sec hide" data-bulk></button></div>`:'';
+ const tb=n?`<div class="bulk"><button type="button" class="btn sec" data-q>Review one by one (${n})</button><button type="button" class="btn sec" data-all>Select all ready</button><button type="button" class="btn sec hide" data-bulk></button></div><div class="box hide" data-prog aria-live="polite" style="margin:0 0 12px"></div>`:'';
  el.innerHTML=tb+(items.length?items.map(rowH).join(''):`<p class="mut">${empty}</p>`);
  $$('#'+el.id+' .row').forEach(r=>{r.onclick=()=>{Q=[];open(r.dataset.id)};r.onkeydown=e=>{if(e.key==='Enter'&&e.target===r){Q=[];open(r.dataset.id)}}});
  $$('#'+el.id+' [data-ck]').forEach(c=>c.onchange=()=>{c.checked?SEL.add(c.dataset.ck):SEL.delete(c.dataset.ck);selUi(el)});
@@ -324,9 +325,15 @@ function selUi(el){const b=el.querySelector('[data-bulk]');if(!b)return;show(b,S
 async function bulkGo(el,items){const ids=[...SEL];if(!ids.length)return;
  const c={};ids.forEach(i=>{const v=items.find(x=>x.id===i);if(v){const k=ACT_L[v.status];c[k]=(c[k]||0)+1}});
  if(!confirm(Object.keys(c).map(k=>`${k}: ${c[k]}`).join('\n')+'\n\nProceed? Each one is recorded in the audit history. Use "Mark paid" only if payment has been made.'))return;
- const bk=el.querySelector('[data-bulk]');$$('#'+el.id+' button').forEach(b=>b.disabled=true);let done=0,auditOk=true;const sk=[];
- try{for(let i=0;i<ids.length;i+=20){if(bk)bk.textContent=`Processing ${Math.min(i+20,ids.length)} of ${ids.length}…`;const r=await call('bulkAct',{ids:ids.slice(i,i+20)});done+=r.done;if(r.auditOk===false)auditOk=false;sk.push(...r.skipped)}}
- catch(e){sk.push({id:'Stopped',why:e.message})}
+ const bk=el.querySelector('[data-bulk]'),prog=el.querySelector('[data-prog]');$$('#'+el.id+' button').forEach(b=>b.disabled=true);bulkBusy=true;
+ let done=0,auditOk=true;const sk=[];
+ const CH=Math.max(1,Math.min(50,Number((B&&B.cfg&&B.cfg.bulkMax)||20)));   // the server's per-call limit: one read, one batched write and one audit append per chunk
+ try{for(let i=0;i<ids.length;i+=CH){const part=ids.slice(i,i+CH);
+   if(bk)bk.textContent=`Processing ${Math.min(i+CH,ids.length)} of ${ids.length}…`;
+   if(prog){show(prog,1);prog.innerHTML=`<b>Processing ${i+1}–${i+part.length} of ${ids.length}</b> · ${done} done, ${sk.length} not processed`}
+   try{const r=await call('bulkAct',{ids:part});done+=r.done;if(r.auditOk===false)auditOk=false;sk.push(...(r.skipped||[]))}
+   catch(e){sk.push({id:part[0]+(part.length>1?' … '+part[part.length-1]:''),why:e.message})}}}   // only this chunk failed: what was already processed stays processed
+ finally{bulkBusy=false;if(prog)show(prog,0)}
  await load(el.id.replace(/L$/,''));
  el.insertAdjacentHTML('afterbegin',`<div class="msg ${sk.length||!auditOk?'w':'s'}" role="alert">${done} of ${ids.length} voucher(s) processed.${sk.length?' Not processed: '+sk.map(s=>esc(s.id)+' ('+esc(s.why)+')').join('; '):''}${auditOk?'':' The audit entry for this batch could not be saved: tell Accounts before relying on it.'}</div>`)}
 const STS=['SUBMITTED','VERIFIED','APPROVED','AUTO_APPROVED','RETURNED','REJECTED','COMPLETED'];let tmr;
