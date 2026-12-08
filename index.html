@@ -12,7 +12,7 @@ input,select,textarea,button{max-width:100%;min-width:0}
 input[type=date]{-webkit-appearance:none;appearance:none;min-height:48px;text-align:left;display:block}
 input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2358749B' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px;text-overflow:ellipsis}
-.wrap{max-width:860px;margin:0 auto}
+.wrap{max-width:860px;margin:0 auto}.wrap.wide{max-width:1480px}
 h1,h2,h3{font-family:Georgia,"Times New Roman",serif;color:var(--deep);font-weight:700}
 .bar{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--bd);border-radius:18px;padding:10px 14px;box-shadow:0 4px 18px rgba(24,55,99,.06)}
 .logo{width:40px;height:40px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 16px Georgia,serif}
@@ -55,7 +55,49 @@ dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 10px;font-size
 .hide{display:none!important}
 .tb{width:100%;border-collapse:collapse;font-size:14px}.tb td,.tb th{padding:8px 6px;border-top:1px solid var(--bd);text-align:right;white-space:nowrap}.tb th{color:var(--mut);font-size:12px;border-top:0}.tb td:first-child,.tb th:first-child{text-align:left;white-space:normal}.tb tr.t td{font-weight:700;background:var(--surf)}
 .act{display:inline-block;margin-top:6px;padding:6px 12px;border-radius:99px;background:var(--blue);color:#fff;font-size:13px;font-weight:700}
-.rcf{margin-top:10px}.rcf img{max-width:100%;border:1px solid var(--bd);border-radius:12px;display:block;margin:6px 0}.rcf iframe{width:100%;height:480px;border:1px solid var(--bd);border-radius:12px;margin:6px 0}
+/* voucher detail: desktop-first review screen (voucher left, receipts right) */
+.detbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:8px 12px;margin-bottom:10px;box-shadow:0 2px 10px rgba(24,55,99,.05)}
+.detbar .bk{min-height:40px;padding:9px 12px;font-size:14px;white-space:nowrap}
+.detbar h2{font:700 19px/1.2 var(--ff);color:var(--deep);display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
+.detbar .ty{font:700 11px/1.1 var(--ff);letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--blue);border-radius:6px;padding:6px 8px;white-space:nowrap}
+.detbar .am{margin-left:auto;text-align:right;line-height:1.15;white-space:nowrap}
+.detbar .am b{display:block;font:700 23px/1.05 Georgia,serif;color:var(--deep)}
+.detbar .am small{color:var(--mut);font-size:12px}
+.detg{display:grid;gap:10px;grid-template-areas:"info" "rc" "act" "hist";align-items:start}
+.detg>.card{margin:0;padding:14px 16px;border-radius:16px}
+.detg h3{font-size:17px;margin:0 0 10px}
+.detg>.di{grid-area:info}.detg>.dr{grid-area:rc}.detg>.da{grid-area:act}.detg>.dh{grid-area:hist}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px 16px}
+.kv .k{min-width:0}.kv span{display:block;font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.05em;text-transform:uppercase}
+.kv b{display:block;font-size:15px;overflow-wrap:anywhere}
+.ln{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;border-top:1px solid var(--bd);margin-top:10px;padding-top:10px;font-size:14px}
+.ln>span{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.05em;text-transform:uppercase;padding-top:3px}
+.ln>div{min-width:0;overflow-wrap:anywhere}
+.mtr{margin-top:10px;padding:10px 12px}.mtr label{display:block;font-weight:600;font-size:13px;margin-bottom:6px}
+.mtr .mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mtr input{max-width:112px;padding:9px 10px;min-height:0}.mtr .mut{font-size:12px;margin-top:4px}
+.da textarea{min-height:64px}.da .f{margin-bottom:10px}.da .acts{margin-top:10px}
+.dh .hist p{font-size:13px;color:var(--mut);padding:6px 0;border-top:1px solid var(--bd);margin:0}
+.dh .hist p:first-child{border-top:0;padding-top:0}
+.rch{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rch h3{margin:0}
+.rch .spin{margin-left:auto;font-size:13px;font-weight:600;color:var(--blue)}
+.rcn{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.rcl{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;padding-bottom:2px}
+.rcn .rp{flex:none;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--bd);background:var(--surf);color:var(--mut);border-radius:10px;padding:7px 10px;font:600 13px/1.2 var(--ff);cursor:pointer;min-height:36px;text-align:left}
+.rcn .rp.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.rcn .rn{flex:none;border:1px solid var(--bd);background:#fff;color:var(--blue);border-radius:10px;font:700 15px/1 var(--ff);cursor:pointer;min-height:36px;min-width:38px}
+.rcn .rn[disabled]{color:var(--bd);cursor:default}
+.rcv{position:relative;display:grid;place-items:center;background:var(--surf);border:1px solid var(--bd);border-radius:12px;overflow:hidden;height:clamp(260px,calc(100vh - 350px),680px)}
+.rcv iframe{width:100%;height:100%;border:0;background:#fff;display:block}
+.rcv img{width:100%;height:100%;object-fit:contain;display:block}
+.rcm{text-align:center;padding:20px;font-size:14px;max-width:520px}.rcm b{display:block;font-size:15px;margin-bottom:4px}.rcm p{color:var(--mut);margin-bottom:8px}
+.rcf2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--mut)}
+.rcf2 b{color:var(--tx);overflow-wrap:anywhere}.rcf2 .sp{margin-left:auto}
+.rcf2 .btn{min-height:36px;padding:7px 12px;font-size:13px}
+@media(min-width:1000px){.wrap.wide>.bar,.wrap.wide .tabs{display:none}   /* review mode: the back button in the bar replaces the tab row, so the whole screen is free for the voucher */
+ .detbar{position:sticky;top:8px;z-index:6}
+ .detg{grid-template-columns:minmax(0,1.08fr) minmax(380px,1fr);grid-template-areas:"info rc" "act rc" "hist rc";gap:12px}
+ .detg>.card{padding:16px 18px}.detg>.dr{position:sticky;top:70px}}
+@media(max-width:999px){.rcv{height:56vh;min-height:240px}.detbar .am{margin-left:0;text-align:left}.ln{grid-template-columns:1fr;gap:2px}.ln>span{padding-top:0}}
 .bulk,.dlv{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.ck{flex:none;padding:2px 10px 0 0}.ck input{width:22px;height:22px;padding:0}.rm{flex:1}
 @media(min-width:640px){.fb{grid-template-columns:repeat(5,minmax(0,1fr))}.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}.flt{grid-template-columns:200px 1fr}.acts{grid-template-columns:2fr 1fr 1fr}}
 </style></head><body><div class="wrap">
@@ -159,7 +201,7 @@ function init(){
  if(u.role==='MD'){show($('#tNew'),0);tab('rev')}   // the MD only reviews
 }
 function tab(t){const cur=document.querySelector('.tabs .on').dataset.t,wasDet=!$('#det').classList.contains('hide');   // tapping the tab already on screen does not fetch the same list again
- Q=[];qi=-1;if(wasDet){++dvSeq;clearRc()}   // leaving the detail screen also drops its pending work
+ Q=[];qi=-1;document.querySelector('.wrap').classList.remove('wide');if(wasDet){++dvSeq;clearRc()}   // leaving the detail screen also drops its pending work
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['new','mine','rev','smy'].forEach(s=>show($('#'+s),s===t));show($('#det'),0);
  if(t==='smy')loadSum();else if((t==='mine'||t==='rev')&&(t!==cur||wasDet))load(t)}   // coming back from a voucher always refreshes the list
 const reload=()=>{const t=document.querySelector('.tabs .on').dataset.t;if(t==='mine'||t==='rev')load(t)};
@@ -312,7 +354,7 @@ const fmtD=d=>{const x=new Date(d+'T00:00:00');return isNaN(x)?esc(d):x.toLocale
 const ACT_L={SUBMITTED:'Verify',VERIFIED:'Approve',APPROVED:'Mark paid',AUTO_APPROVED:'Mark paid'};
 const bulkOK=v=>v.canAct&&(v.status!=='SUBMITTED'||!v.flags.length);   // clean vouchers only; warnings must be opened one by one
 const rowH=v=>`<div class="row" data-id="${esc(v.id)}" tabindex="0" role="button">${bulkOK(v)?`<div class="ck" onclick="event.stopPropagation()"><input type="checkbox" data-ck="${esc(v.id)}"${SEL.has(v.id)?' checked':''} aria-label="Select ${esc(v.id)}"></div>`:''}<div class="rm"><b>${esc(v.id)}</b>${esc(v.person)} · ${esc(v.nature)}<br><span class="mut">${fmtD(v.date)}${v.desc?' · '+esc(String(v.desc).slice(0,60)):''}</span></div><div style="text-align:right"><b>${inr(v.amount)}</b><span class="pill ${esc(v.status)}">${esc(stl(v.status))}</span>${v.status==='SUBMITTED'&&!v.canAct?'<br><small class="mut">needs checking</small>':''}${v.canAct?`<br><span class="act">${{SUBMITTED:'Verify',VERIFIED:'Review &amp; approve',APPROVED:'Mark paid',AUTO_APPROVED:'Mark paid'}[v.status]||'Open'} →</span>`:''}</div></div>`;
-let SEL=new Set(),Q=[],qi=-1,curId='';const RC={};let rcSeq=0,shown=new Set(),dvSeq=0,bulkBusy=false;
+let SEL=new Set(),Q=[],qi=-1,curId='',curV=null,rcSel=0;const RC={};let rcSeq=0,shown=new Set(),dvSeq=0,bulkBusy=false;
 function list(el,items,empty){SEL=new Set(items.filter(v=>v.canAct&&bulkOK(v)&&SEL.has(v.id)).map(v=>v.id));const n=items.filter(v=>v.canAct).length;
  const tb=n?`<div class="bulk"><button type="button" class="btn sec" data-q>Review one by one (${n})</button><button type="button" class="btn sec" data-all>Select all ready</button><button type="button" class="btn sec hide" data-bulk></button></div><div class="box hide" data-prog aria-live="polite" style="margin:0 0 12px"></div>`:'';
  el.innerHTML=tb+(items.length?items.map(rowH).join(''):`<p class="mut">${empty}</p>`);
@@ -376,8 +418,18 @@ function dropRc(k){const p=RC[k];delete RC[k];if(!p||!p.then)return;   // free t
  p.then(a=>(a||[]).forEach(x=>{const u=x&&x.u;if(u&&!shown.has(u)){try{URL.revokeObjectURL(u)}catch(e){}}}),()=>{})}   // never revoke a URL the view is showing now
 const RC_TIMEOUT_MS=60000;   // a receipt request that never answers must not leave the area loading forever
 const withTimeout=(p,ms,t)=>{let id;return Promise.race([p,new Promise((_,rej)=>{id=setTimeout(()=>rej(new Error(t)),ms)})]).then(v=>{clearTimeout(id);return v},e=>{clearTimeout(id);throw e})};
-const rcBody=x=>x.err?`<div class="msg e">${esc(x.err)}</div>`:x.u?(x.mime==='application/pdf'?`<iframe src="${x.u}" title="${esc(x.f.name)}"></iframe>`:`<img src="${x.u}" alt="${esc(x.f.name)}">`)+`<a href="${x.u}" target="_blank" rel="noopener">Open full size</a>`:'<p class="mut">Loading this file…</p>';   // one file with no data yet keeps its place
-const rcBlock=x=>`<div class="rcf"><b>${esc(x.f.name)}</b>${rcBody(x)}</div>`;
+const rcKind=m=>m==='application/pdf'?'PDF':/jpeg|jpg/i.test(m)?'JPG':/png/i.test(m)?'PNG':String(m||'').split('/').pop().toUpperCase().slice(0,10)||'File';
+const rcSize=b=>!b?'':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const rcFolder=href=>href?`<a class="btn sec" href="${esc(href)}" target="_blank" rel="noopener">Open voucher folder in Drive</a>`:'';
+const rcStage=(x,folder)=>{if(x&&x.err)return `<div class="rcm"><b>Preview not available</b><p>${esc(x.err)}</p>${rcFolder(folder)}</div>`;   // too large or unreadable: the Drive folder is the way in
+ if(!x||!x.u)return '<p class="mut">Loading this receipt…</p>';   // keep its place until the file arrives
+ return x.mime==='application/pdf'?`<iframe src="${x.u}" title="${esc(x.f.name)}"></iframe>`:`<img src="${x.u}" alt="Receipt: ${esc(x.f.name)}">`};
+// One receipt at a time: the arrows and the numbered list choose which, and every file already in the cache is reused, never fetched again.
+const rcPane=(items,folder)=>{const n=items.length,cur=items[rcSel]||null;
+ const chips=items.map((x,i)=>`<button type="button" class="rp${i===rcSel?' on':''}" data-ri="${i}" ${x?'':'disabled'}>${i+1}. ${esc(x?x.f.name:'Receipt '+(i+1))}</button>`).join('');
+ const nav=`<div class="rcn">${n>1?`<button type="button" class="rn" data-rn="-1" aria-label="Previous receipt" ${rcSel>0?'':'disabled'}>←</button>`:''}<div class="rcl">${chips}</div>${n>1?`<button type="button" class="rn" data-rn="1" aria-label="Next receipt" ${rcSel<n-1?'':'disabled'}>→</button>`:''}</div>`;   // the arrows stay put; only the list of receipts scrolls
+ const meta=cur?`<div class="rcf2"><b>${esc(cur.f.name)}</b><span>${cur.f.mime?rcKind(cur.f.mime)+(cur.f.size?' · '+rcSize(cur.f.size):''):''}</span><span class="sp">Receipt ${rcSel+1} of ${n}</span>${cur.u?`<a class="btn sec" href="${cur.u}" target="_blank" rel="noopener">Open original file</a>`:''}</div>`:'';
+ return nav+`<div class="rcv">${rcStage(cur,folder)}</div>`+meta};
 // One call brings the file list and the files that fit; anything left over is fetched in parallel. Each file is drawn as it arrives.
 const bundleData=(id,onList,onItem)=>call('getReceiptBundle',id).then(async r=>{const out=[],later=[],put=x=>{out.push(x);if(onItem)onItem(x)};
  if(onList)onList(r.files||[]);
@@ -395,55 +447,65 @@ function rcData(id,onList,onItem){const have=RC[id];if(have)return have;   // on
   .catch(e=>{if(/session|sign in|expired|not found|access/i.test(e.message))throw e;return oneByOne(id,onList,onItem)});   // combined load failed or was too big: load the files one by one
  p.catch(()=>{if(RC[id]===p)delete RC[id]});   // a failed load must not delete a newer request for the same voucher
  return p}
-async function loadReceipts(id){
+async function loadReceipts(v){
+ const id=typeof v==='string'?v:(v&&v.id)||curId,folder=(v&&v.link)||'',miss=(v&&v.flags?v.flags.find(f=>/^No receipt/i.test(f))||'':'');
  const my=++rcSeq,box=$('#rc');if(!box)return;   // only the newest load may draw the receipt area; a discarded one must not overwrite it
- const live=()=>my===rcSeq&&curId===id&&!!$('#rc'),items=[];
- const draw=()=>{if(!live())return;box.innerHTML=items.some(Boolean)?items.map(x=>x?rcBlock(x):'<div class="rcf"><b>Loading…</b></div>').join(''):'<p class="mut">Loading receipts…</p>';
-  shown=new Set(items.map(x=>x&&x.u).filter(Boolean))};   // every URL on screen is protected from revocation
+ const live=()=>my===rcSeq&&curId===id&&!!$('#rc'),items=[];let listed=false;
+ const draw=()=>{
+  if(!live())return;
+  if(!items.length){box.innerHTML=listed?`<div class="rcm"><b>No receipt attached</b><p>${esc(miss||'This voucher has no receipt file on record.')}</p>${rcFolder(folder)}</div>`:'<p class="mut">Loading receipts…</p>';return}
+  rcSel=Math.min(Math.max(rcSel,0),items.length-1);
+  box.innerHTML=rcPane(items,folder);
+  const cur=items[rcSel];
+  shown=new Set(cur&&cur.u?[cur.u]:[]);   // the URL on screen is protected from revocation
+  box.querySelectorAll('[data-ri]').forEach(b=>b.onclick=()=>{rcSel=+b.dataset.ri;draw()});
+  box.querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{rcSel=Math.min(Math.max(rcSel+Number(b.dataset.rn),0),items.length-1);draw()});
+ };
  box.innerHTML='<p class="mut">Loading receipts…</p>';
  try{const arr=await withTimeout(rcData(id,
-  files=>{files.forEach(f=>{if(!items[f.i])items[f.i]={f:f}});draw()},
+  files=>{files.forEach(f=>{if(!items[f.i])items[f.i]={f:f}});listed=true;draw()},
   x=>{items[x.f.i]=x;draw()}),RC_TIMEOUT_MS,'The receipts did not arrive in time. Try again, or open the voucher folder in Drive.');   // the request itself keeps running and stays cached, so a late answer still appears and is cleaned up on leaving
-  if(!live())return;
-  box.innerHTML=arr.length?arr.map(rcBlock).join(''):'<p class="mut">No receipt files on record.</p>';
-  shown=new Set(arr.map(x=>x&&x.u).filter(Boolean));
- }catch(e){if(!live())return;box.innerHTML=`<div class="msg e">${esc(e.message)} <button type="button" class="btn sec" onclick="loadReceipts(curId)">Try again</button></div>`}}
+  arr.forEach(x=>{items[x.f.i]=x});listed=true;draw();   // a cached bundle does not call back again, so take its files from the result too
+ }catch(e){if(!live())return;box.innerHTML=`<div class="msg e">${esc(e.message)} <button type="button" class="btn sec" onclick="loadReceipts(curV)">Try again</button></div>`}}
 const qbar=()=>!Q.length||qi<0?'':`<div class="box" style="margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Voucher ${qi+1} of ${Q.length}</b><button type="button" class="btn sec" id="qp" ${qi?'':'disabled'}>← Previous</button><button type="button" class="btn sec" id="qs" ${qi<Q.length-1?'':'disabled'}>Skip →</button><button type="button" class="btn sec" id="qx">Stop</button></div>`;
 function afterAct(id){if(!Q.length){back();return}const i=Q.indexOf(id);if(i<0){back();return}Q.splice(i,1);if(!Q.length){qi=-1;back();return}open(Q[Math.min(i,Q.length-1)])}
-function back(){++dvSeq;clearRc();   // a pending voucher detail and its receipts belong to the screen being left
+function back(){++dvSeq;clearRc();document.querySelector('.wrap').classList.remove('wide');   // a pending voucher detail and its receipts belong to the screen being left
  const d=$('#det'),t=document.querySelector('.tabs .on').dataset.t;show(d,0);show($('#'+t),1);load(t);window.scrollTo(0,0)}
-function open(id){const my=++dvSeq,d=$('#det'),t=document.querySelector('.tabs .on').dataset.t;show($('#'+t),0);show(d,1);d.innerHTML='<p class="mut">Loading…</p>';window.scrollTo(0,0);
- curId=id;qi=Q.length?Q.indexOf(id):-1;shown=new Set();   // the receipt area above was replaced, so its URLs are no longer in use
+function open(id){const my=++dvSeq,d=$('#det'),t=document.querySelector('.tabs .on').dataset.t;show($('#'+t),0);show(d,1);d.innerHTML='<p class="mut">Loading…</p>';document.querySelector('.wrap').classList.add('wide');window.scrollTo(0,0);   // the review screen uses the full desktop width
+ curId=id;curV=null;rcSel=0;qi=Q.length?Q.indexOf(id):-1;shown=new Set();   // the receipt area above was replaced, so its URLs are no longer in use
  Object.keys(RC).forEach(k=>{if(k!==id)dropRc(k)});   // receipts held for other vouchers are freed. Nothing is prefetched: the detail request must not queue behind megabytes of receipt data
  call('getVoucher',id).then(r=>{if(my!==dvSeq||curId!==id)return;   // a newer voucher (or the list) owns this screen now
   const v=r.v,st=v.status,own=/Own Motorcycle|Own car/.test(v.modes),metro=/Metro/.test(v.modes);
   const lbl=ACT_L[st],pay=st==='APPROVED'||st==='AUTO_APPROVED';
-  d.innerHTML=`<button type="button" class="btn sec" id="bk" style="margin-bottom:12px">← Back to list</button>${qbar()}<h2>${esc(v.id)} <span class="pill ${esc(st)}">${esc(stl(st))}</span></h2><div id="dm"></div><dl>
-  <dt>Person</dt><dd>${esc(v.person)} · ${esc(v.dept)}</dd><dt>Date</dt><dd>${esc(v.date)} (submitted ${esc(v.ts)})</dd><dt>Nature</dt><dd>${esc(v.nature)} ${esc(v.modes)}</dd><dt>Where</dt><dd>${esc(v.scope)}</dd>
-  <dt>Claimed</dt><dd>${inr(v.amount)}</dd>${v.verified!==''?`<dt>Verified</dt><dd>${inr(v.verified)}</dd>`:''}
-  ${v.start||v.dest?`<dt>Route</dt><dd>${esc(v.start)} → ${esc(v.dest)}</dd>`:''}
-  ${v.km!==''?`<dt>Distance</dt><dd>${esc(v.km)} km ${esc(String(v.trip).toLowerCase())} (${esc(v.kmSrc)})${v.eligible!==''?` × ₹${B.cfg.rate} = ${inr(v.eligible)} suggested`:''}</dd>`:''}
-  <dt>Remarks</dt><dd>${esc(v.desc)||'—'}</dd>${v.ocr!==''?`<dt>Receipt reads</dt><dd>${inr(v.ocr)} (automatic, unverified)<br><span class="mut">${esc(v.ocrDetail)}</span></dd>`:''}<dt>Receipts</dt><dd>${v.link?`<a href="${esc(v.link)}" target="_blank" rel="noopener">Open folder</a> (needs Drive access)`:'None on file'}</dd>
-  ${v.checkerBy?`<dt>Checked by</dt><dd>${esc(v.checkerBy)} ${esc(v.checkerNote)}</dd>`:''}${v.mdBy?`<dt>MD</dt><dd>${esc(v.mdBy)} ${esc(v.mdNote)}</dd>`:''}</dl>
-  ${metro?`<div class="box"><label class="lb" for="mk">Metro fare check: trip distance (km) from the DMRC fare calculator</label><input type="number" id="mk" step="0.1" min="0" style="max-width:160px" value="${v.km!==''?(v.trip==='ROUND TRIP'?v.km/2:v.km):''}"> <div id="mf" style="margin-top:6px"></div><div class="mut">Reference for one trip on ${esc(v.date)} (${metroDay(v.date)?'Sunday/holiday':'Mon–Sat'} fares). Compare with the tickets; it does not change any amount.</div></div>`:''}
-  ${v.auto?`<div class="msg s" style="margin-top:10px">Auto-approved: ${esc(v.autoNote)}</div>`:''}
+  curV=v;   // the receipt pane's Try again button reloads this voucher
+  d.innerHTML=`<div class="detbar"><button type="button" class="btn sec bk" id="bk">← Back to list</button><h2>${esc(v.id)} <span class="ty">${esc(v.nature)}</span><span class="pill ${esc(st)}">${esc(stl(st))}</span></h2><div class="am"><b>${inr(v.amount)}</b><small>claimed${v.verified!==''?' · verified '+inr(v.verified):''}</small></div></div>${qbar()}<div class="detg">
+  <div class="card di"><div class="kv">
+   <div class="k"><span>Person</span><b>${esc(v.person)}</b></div><div class="k"><span>Department</span><b>${esc(v.dept)}</b></div>
+   <div class="k"><span>Voucher date</span><b>${esc(v.date)}</b></div><div class="k"><span>Where</span><b>${esc(v.scope)}</b></div>
+   <div class="k"><span>Nature</span><b>${esc(v.nature)}</b></div><div class="k"><span>Conveyance</span><b>${v.modes?esc(v.modes):'—'}</b></div>
+   ${v.km!==''?`<div class="k"><span>Distance</span><b>${esc(v.km)} km ${esc(String(v.trip).toLowerCase())}</b></div>`:''}
+   ${v.verified!==''?`<div class="k"><span>Verified</span><b>${inr(v.verified)}</b></div>`:''}
+  </div>
+  ${v.start||v.dest?`<div class="ln"><span>Route</span><div>${esc(v.start)} → ${esc(v.dest)}${v.kmSrc?` <span class="mut">· ${esc(v.kmSrc)}${v.eligible!==''?` · ${inr(v.eligible)} suggested at ₹${B.cfg.rate}/km`:''}</span>`:''}</div></div>`:''}
+  <div class="ln"><span>Purpose</span><div>${esc(v.desc)||'—'}</div></div>
+  ${v.checkerBy||v.mdBy||v.auto?`<div class="ln"><span>Review</span><div>${[v.checkerBy?`Checked by <b>${esc(v.checkerBy)}</b>${v.checkerNote?' · '+esc(v.checkerNote):''}`:'',v.mdBy?`MD <b>${esc(v.mdBy)}</b>${v.mdNote?' · '+esc(v.mdNote):''}`:'',v.auto?`Auto-approved: ${esc(v.autoNote)}`:''].filter(Boolean).join('<br>')}</div></div>`:''}
+  ${v.ocr!==''?`<div class="ln"><span>Receipt reads</span><div>${inr(v.ocr)} <span class="mut">automatic, unverified${v.ocrDetail?' · '+esc(v.ocrDetail):''}</span></div></div>`:''}
   ${v.flags.map(f=>`<div class="fl">⚠ ${esc(f)}</div>`).join('')}
-  <h3 style="margin-top:16px">Receipts</h3><div id="rc"><p class="mut">Loading receipts…</p></div>
-  ${v.canAct?`<div style="margin-top:14px">${st==='SUBMITTED'?`<div class="g2"><div class="f"><label for="ver">Verified amount (₹)</label><input type="number" id="ver" step="0.01" value="${esc(v.amount)}"></div>
-  ${own?`<div class="f"><label for="rkm">Confirmed distance (km)</label><input type="number" id="rkm" step="0.1" value="${esc(v.km)}"></div>`:''}</div>`:''}
-  <label class="lb" for="cm">${pay?'Payment reference':'Comment'} (required to return or reject; also if you change amount or distance)</label><textarea id="cm"></textarea>
-  <div id="dm2" style="margin-top:12px"></div><div class="acts"><button class="btn" data-a="advance">${lbl}</button>${!pay?'<button class="btn bad" data-a="return">Return</button><button class="btn bad" data-a="reject">Reject</button>':''}</div></div>`:''}
-  <h3 style="margin-top:16px">History</h3>${r.hist.map(h=>`<p class="mut">${esc(h.t)} · ${esc(h.by)} · ${esc(h.action)} → ${esc(stl(h.to))} ${esc(h.note)}</p>`).join('')||'<p class="mut">No history yet.</p>'}
-  <button class="btn sec" style="margin-top:12px" id="cl">Close</button>`;
+  ${metro?`<div class="box mtr"><label for="mk">Metro fare check — one-trip distance (km) from the DMRC calculator</label><div class="mrow"><input type="number" id="mk" step="0.1" min="0" value="${v.km!==''?(v.trip==='ROUND TRIP'?v.km/2:v.km):''}"><span id="mf"></span></div><div class="mut">DMRC reference for ${esc(v.date)} (${metroDay(v.date)?'Sunday/holiday':'Mon–Sat'} fares). It does not change any amount.</div></div>`:''}
+  </div>
+  <div class="card dr"><div class="rch"><h3>Receipts</h3>${v.link?`<a class="spin" href="${esc(v.link)}" target="_blank" rel="noopener">Open folder in Drive</a>`:''}</div><div id="rc"><p class="mut">Loading receipts…</p></div></div>
+  ${v.canAct?`<div class="card da"><div id="dm"></div>${st==='SUBMITTED'?`<div class="g2"><div class="f"><label for="ver">Verified amount (₹)</label><input type="number" id="ver" step="0.01" value="${esc(v.amount)}"></div>${own?`<div class="f"><label for="rkm">Confirmed distance (km)</label><input type="number" id="rkm" step="0.1" value="${esc(v.km)}"></div>`:''}</div>`:''}<label class="lb" for="cm">${pay?'Payment reference':'Comment'} (required to return or reject; also if you change amount or distance)</label><textarea id="cm"></textarea><div id="dm2"></div><div class="acts"><button class="btn" data-a="advance">${lbl}</button>${!pay?'<button class="btn bad" data-a="return">Return</button><button class="btn bad" data-a="reject">Reject</button>':''}</div></div>`:''}
+  <div class="card dh"><h3>History</h3><div class="hist">${r.hist.map(h=>`<p>${esc(h.t)} · ${esc(h.by)} · ${esc(h.action)} → ${esc(stl(h.to))} ${esc(h.note)}</p>`).join('')||'<p class="mut">No history yet.</p>'}</div><button class="btn sec" style="margin-top:10px" id="cl">Close</button></div>
+  </div>`;
   $('#cl').onclick=back;$('#bk').onclick=back;
   if($('#qp'))$('#qp').onclick=()=>open(Q[qi-1]);if($('#qs'))$('#qs').onclick=()=>open(Q[qi+1]);if($('#qx'))$('#qx').onclick=()=>{Q=[];qi=-1;back()};
-  loadReceipts(v.id);
+  loadReceipts(v);
   if($('#mk'))$('#mk').oninput=()=>{const k=Number($('#mk').value);const s=B.cfg.metro.find(x=>k<=x[0]);$('#mf').innerHTML=k>0&&s?`Fare slab: <b>${inr(metroDay(v.date)?s[2]:s[1])}</b> per trip`:''};if($('#mk'))$('#mk').oninput();
   $$('#det [data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
    if(a!=='advance'&&!confirm(`${a==='reject'?'Reject':'Return'} ${v.id}? This is recorded in the audit history.`))return;
    if(a==='advance'&&pay&&!confirm('Mark as paid? Only do this once payment has been made.'))return;
    $$('#det button').forEach(x=>x.disabled=true);
    call('actOnVoucher',{id:v.id,action:a,comment:$('#cm').value,verified:$('#ver')?$('#ver').value:'',km:$('#rkm')&&$('#rkm').value!==String(v.km)?$('#rkm').value:''})
-    .then(r=>{auditNote(r.auditWarning||'');afterAct(v.id)}).catch(e=>{msg($('#dm'),e.message,'e');msg($('#dm2'),e.message,'e');$('#dm2').scrollIntoView({behavior:'smooth',block:'center'});$$('#det button').forEach(x=>x.disabled=false)})})
+    .then(r=>{auditNote(r.auditWarning||'');afterAct(v.id)}).catch(e=>{msg($('#dm'),e.message,'e');msg($('#dm2'),e.message,'e');($('#dm2')||$('#dm')).scrollIntoView({behavior:'smooth',block:'center'});$$('#det button').forEach(x=>x.disabled=false)})})
  }).catch(e=>{if(my!==dvSeq||curId!==id)return;d.innerHTML=`<button type="button" class="btn sec" onclick="back()">← Back to list</button><div class="msg e" style="margin-top:10px">${esc(e.message)}</div>`})}
 </script></body></html>
