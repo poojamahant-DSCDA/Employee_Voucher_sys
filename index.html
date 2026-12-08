@@ -114,7 +114,7 @@ const inr=n=>n===''||n==null||isNaN(n)?'—':'₹'+Number(n).toLocaleString('en-
 const stl=s=>String(s).replace(/_/g,' ');   // AUTO_APPROVED -> AUTO APPROVED
 const PERF=window.__perf=[];
 window.__perfReport=()=>{const by={};PERF.forEach(p=>{(by[p.fn]=by[p.fn]||[]).push(p)});const med=a=>{a=a.filter(x=>typeof x==='number').sort((x,y)=>x-y);return a.length?a[a.length>>1]:null};
- const rows=Object.keys(by).map(fn=>({fn,calls:by[fn].length,page_ms_median:med(by[fn].map(p=>p.ms)),page_ms_max:Math.max(...by[fn].map(p=>p.ms)),server_ms_median:med(by[fn].map(p=>p.srv))}));
+ const rows=Object.keys(by).map(fn=>({fn,calls:by[fn].length,page_ms_median:med(by[fn].map(p=>p.ms)),page_ms_max:Math.max(...by[fn].map(p=>p.ms)),server_ms_median:med(by[fn].map(p=>p.srv)),server_steps:(by[fn].filter(p=>p.t&&p.t.length).pop()||{t:[]}).t.join(' ')}));   // server_steps = the last call's named backend timings (no voucher or person data)
  console.table(rows);return JSON.stringify(rows)};
 function call(fn,...a){const t0=performance.now();return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a,token:sess})})
  .then(r=>r.json()).catch(()=>{throw new Error('Connection problem. Check your network and try again.')})
@@ -361,36 +361,53 @@ async function doVExport(id,f){if(dlBusy)return;dlBusy=true;const bs=$$('.dlv bu
  }catch(e){msg(mb,/Unknown request/.test(e.message)?'The server is still running the old Code.gs. In Apps Script choose Deploy, Manage deployments, Edit (pencil), Version: New version, Deploy. Then reload this page with Ctrl+F5.':e.message,'e')}
  finally{dlBusy=false;bs.forEach(b=>b.disabled=false)}}
 
-/* ---------- voucher detail, receipts (parallel + prefetch), review queue ---------- */
+/* ---------- voucher detail, then receipts in the background, review queue ---------- */
 const metroDay=d=>new Date(d+'T00:00:00Z').getUTCDay()===0||B.cfg.holidays.includes(d);
 function b2url(b64,mime){const s=atob(b64),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:mime}))}
 function clearRc(){rcSeq++;shown=new Set();Object.keys(RC).forEach(dropRc)}   // leaving the detail screen: no pending receipt draw, and every receipt URL is freed
 function dropRc(k){const p=RC[k];delete RC[k];if(!p||!p.then)return;   // free the blob URLs of receipts no longer on screen
  p.then(a=>(a||[]).forEach(x=>{const u=x&&x.u;if(u&&!shown.has(u)){try{URL.revokeObjectURL(u)}catch(e){}}}),()=>{})}   // never revoke a URL the view is showing now
-const bundleData=id=>call('getReceiptBundle',id).then(async r=>{const out=[];
- for(const f of r.files){if(f.err){out.push({f,err:f.err});continue}
-  if(f.data){out.push({f,mime:f.mime,u:b2url(f.data,f.mime)});continue}
-  try{const x=await call('getReceiptFile',id,f.i);out.push({f,mime:x.mime,u:b2url(x.data,x.mime)})}catch(e){out.push({f,err:e.message})}}
+const RC_TIMEOUT_MS=60000;   // a receipt request that never answers must not leave the area loading forever
+const withTimeout=(p,ms,t)=>{let id;return Promise.race([p,new Promise((_,rej)=>{id=setTimeout(()=>rej(new Error(t)),ms)})]).then(v=>{clearTimeout(id);return v},e=>{clearTimeout(id);throw e})};
+const rcBody=x=>x.err?`<div class="msg e">${esc(x.err)}</div>`:x.u?(x.mime==='application/pdf'?`<iframe src="${x.u}" title="${esc(x.f.name)}"></iframe>`:`<img src="${x.u}" alt="${esc(x.f.name)}">`)+`<a href="${x.u}" target="_blank" rel="noopener">Open full size</a>`:'<p class="mut">Loading this file…</p>';   // one file with no data yet keeps its place
+const rcBlock=x=>`<div class="rcf"><b>${esc(x.f.name)}</b>${rcBody(x)}</div>`;
+// One call brings the file list and the files that fit; anything left over is fetched in parallel. Each file is drawn as it arrives.
+const bundleData=(id,onList,onItem)=>call('getReceiptBundle',id).then(async r=>{const out=[],later=[],put=x=>{out.push(x);if(onItem)onItem(x)};
+ if(onList)onList(r.files||[]);
+ for(const f of r.files||[]){if(f.err)put({f,err:f.err});else if(f.data)put({f,mime:f.mime,u:b2url(f.data,f.mime)});else later.push(f)}
+ await Promise.all(later.map(f=>call('getReceiptFile',id,f.i).then(x=>put({f,mime:x.mime,u:b2url(x.data,x.mime)}),e=>put({f,err:e.message}))));
+ return out.sort((a,b)=>a.f.i-b.f.i)});
+const oneByOne=(id,onList,onItem)=>call('getReceipts',id).then(async r=>{const out=[];
+ if(onList)onList(r.files||[]);
+ await Promise.all((r.files||[]).map((f,k)=>call('getReceiptFile',id,f.i).then(
+  x=>{out[k]={f,mime:x.mime,u:b2url(x.data,x.mime)};return out[k]},
+  e=>{out[k]={f,err:e.message};return out[k]}).then(x=>{if(onItem)onItem(x)})));
  return out});
-const oneByOne=id=>call('getReceipts',id).then(r=>Promise.all(r.files.map(f=>call('getReceiptFile',id,f.i).then(x=>({f,mime:x.mime,u:b2url(x.data,x.mime)})).catch(e=>({f,err:e.message})))));
-function rcData(id){const have=RC[id];if(have)return have;   // one request per voucher while it is cached
- const p=RC[id]=bundleData(id).catch(e=>{if(!/Unknown request|out of date/.test(e.message))throw e;return oneByOne(id)});   // new page, old Code.gs: still show the receipts
+function rcData(id,onList,onItem){const have=RC[id];if(have)return have;   // one request per voucher while it is cached
+ const p=RC[id]=bundleData(id,onList,onItem)
+  .catch(e=>{if(/session|sign in|expired|not found|access/i.test(e.message))throw e;return oneByOne(id,onList,onItem)});   // combined load failed or was too big: load the files one by one
  p.catch(()=>{if(RC[id]===p)delete RC[id]});   // a failed load must not delete a newer request for the same voucher
  return p}
 async function loadReceipts(id){
- const my=++rcSeq;      // only the newest load may draw the receipt area; a discarded one must not overwrite it
- try{const arr=await rcData(id);if(my!==rcSeq||curId!==id||!$('#rc'))return;
+ const my=++rcSeq,box=$('#rc');if(!box)return;   // only the newest load may draw the receipt area; a discarded one must not overwrite it
+ const live=()=>my===rcSeq&&curId===id&&!!$('#rc'),items=[];
+ const draw=()=>{if(!live())return;box.innerHTML=items.some(Boolean)?items.map(x=>x?rcBlock(x):'<div class="rcf"><b>Loading…</b></div>').join(''):'<p class="mut">Loading receipts…</p>';
+  shown=new Set(items.map(x=>x&&x.u).filter(Boolean))};   // every URL on screen is protected from revocation
+ box.innerHTML='<p class="mut">Loading receipts…</p>';
+ try{const arr=await withTimeout(rcData(id,
+  files=>{files.forEach(f=>{if(!items[f.i])items[f.i]={f:f}});draw()},
+  x=>{items[x.f.i]=x;draw()}),RC_TIMEOUT_MS,'The receipts did not arrive in time. Try again, or open the voucher folder in Drive.');   // the request itself keeps running and stays cached, so a late answer still appears and is cleaned up on leaving
+  if(!live())return;
+  box.innerHTML=arr.length?arr.map(rcBlock).join(''):'<p class="mut">No receipt files on record.</p>';
   shown=new Set(arr.map(x=>x&&x.u).filter(Boolean));
-  $('#rc').innerHTML=arr.length?arr.map(x=>`<div class="rcf"><b>${esc(x.f.name)}</b>`+(x.err?`<div class="msg e">${esc(x.err)}</div>`:(x.mime==='application/pdf'?`<iframe src="${x.u}" title="${esc(x.f.name)}"></iframe>`:`<img src="${x.u}" alt="${esc(x.f.name)}">`)+`<a href="${x.u}" target="_blank" rel="noopener">Open full size</a>`)+'</div>').join(''):'<p class="mut">No receipt files on record.</p>'
- }catch(e){if(my!==rcSeq||curId!==id||!$('#rc'))return;$('#rc').innerHTML=`<div class="msg e">${esc(e.message)}</div>`}}
+ }catch(e){if(!live())return;box.innerHTML=`<div class="msg e">${esc(e.message)} <button type="button" class="btn sec" onclick="loadReceipts(curId)">Try again</button></div>`}}
 const qbar=()=>!Q.length||qi<0?'':`<div class="box" style="margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Voucher ${qi+1} of ${Q.length}</b><button type="button" class="btn sec" id="qp" ${qi?'':'disabled'}>← Previous</button><button type="button" class="btn sec" id="qs" ${qi<Q.length-1?'':'disabled'}>Skip →</button><button type="button" class="btn sec" id="qx">Stop</button></div>`;
 function afterAct(id){if(!Q.length){back();return}const i=Q.indexOf(id);if(i<0){back();return}Q.splice(i,1);if(!Q.length){qi=-1;back();return}open(Q[Math.min(i,Q.length-1)])}
 function back(){++dvSeq;clearRc();   // a pending voucher detail and its receipts belong to the screen being left
  const d=$('#det'),t=document.querySelector('.tabs .on').dataset.t;show(d,0);show($('#'+t),1);load(t);window.scrollTo(0,0)}
 function open(id){const my=++dvSeq,d=$('#det'),t=document.querySelector('.tabs .on').dataset.t;show($('#'+t),0);show(d,1);d.innerHTML='<p class="mut">Loading…</p>';window.scrollTo(0,0);
  curId=id;qi=Q.length?Q.indexOf(id):-1;shown=new Set();   // the receipt area above was replaced, so its URLs are no longer in use
- const keep=[id].concat(qi>=0?Q.slice(qi+1,qi+3):[]);Object.keys(RC).forEach(k=>{if(!keep.includes(k))dropRc(k)});   // the detail view above no longer shows them
- keep.forEach(k=>rcData(k).catch(()=>{}));        // starts loading receipts now, in parallel with the voucher details
+ Object.keys(RC).forEach(k=>{if(k!==id)dropRc(k)});   // receipts held for other vouchers are freed. Nothing is prefetched: the detail request must not queue behind megabytes of receipt data
  call('getVoucher',id).then(r=>{if(my!==dvSeq||curId!==id)return;   // a newer voucher (or the list) owns this screen now
   const v=r.v,st=v.status,own=/Own Motorcycle|Own car/.test(v.modes),metro=/Metro/.test(v.modes);
   const lbl=ACT_L[st],pay=st==='APPROVED'||st==='AUTO_APPROVED';
