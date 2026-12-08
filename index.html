@@ -66,6 +66,7 @@ dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 10px;font-size
 <div id="err" class="card hide"></div>
 <div id="app" class="hide">
 <div class="tabs"><button data-t="new" id="tNew" class="on">New voucher</button><button data-t="mine" id="tMine">Vouchers</button><button data-t="rev" id="tRev" class="hide">Vouchers</button><button data-t="smy" id="tSmy" class="hide">Summary</button></div>
+<div id="aw" class="hide"></div>
 
 <section id="new"><form class="card" id="f" novalidate>
 <h2>New voucher</h2><div id="fm"></div>
@@ -111,16 +112,24 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inr=n=>n===''||n==null||isNaN(n)?'—':'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
 const stl=s=>String(s).replace(/_/g,' ');   // AUTO_APPROVED -> AUTO APPROVED
-function call(fn,...a){return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a,token:sess})})
+const PERF=window.__perf=[];
+window.__perfReport=()=>{const by={};PERF.forEach(p=>{(by[p.fn]=by[p.fn]||[]).push(p)});const med=a=>{a=a.filter(x=>typeof x==='number').sort((x,y)=>x-y);return a.length?a[a.length>>1]:null};
+ const rows=Object.keys(by).map(fn=>({fn,calls:by[fn].length,page_ms_median:med(by[fn].map(p=>p.ms)),page_ms_max:Math.max(...by[fn].map(p=>p.ms)),server_ms_median:med(by[fn].map(p=>p.srv))}));
+ console.table(rows);return JSON.stringify(rows)};
+function call(fn,...a){const t0=performance.now();return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a,token:sess})})
  .then(r=>r.json()).catch(()=>{throw new Error('Connection problem. Check your network and try again.')})
- .then(r=>{if(r.auth){setSess('');login('Your session expired. Sign in again; your form is kept.')}if(r.ok===false)throw new Error(r.error);return r});}
+ .then(r=>{PERF.push({fn,ms:Math.round(performance.now()-t0),srv:r&&r._ms,t:r&&r._t});if(PERF.length>500)PERF.shift();if(r.auth){setSess('');login('Your session expired. Sign in again; your form is kept.')}if(r.ok===false)throw new Error(r.error);return r});}
 let B,files=[],token,km='';
 const newToken=()=>(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2,12));
 const fillSel=(el,arr,ph)=>{el.innerHTML=(ph?`<option value="">${ph}</option>`:'')+arr.map(x=>`<option>${esc(x)}</option>`).join('')};
 const show=(el,on)=>el.classList.toggle('hide',!on);
 const msg=(el,t,c)=>{el.innerHTML=t?`<div class="msg ${c}" role="alert">${esc(t)}</div>`:''};
+// Server warning that a change was saved but its audit row was not. Kept in sessionStorage so moving between vouchers or refreshing does not hide it.
+// A later success does NOT clear it: that success does not write the audit row that is missing, so hiding it would lose the gap. Only signing out clears it.
+const auditNote=t=>{if(!t)return;try{sessionStorage.setItem('dscda_aw',t)}catch(e){}const el=$('#aw');if(el){show(el,1);msg(el,t,'w')}};
+const clearNotes=()=>{try{sessionStorage.removeItem('dscda_aw')}catch(e){}const el=$('#aw');if(el){show(el,0);msg(el,'','w')}}; 
 
-function login(n){show($('#login'),1);$('#ln').textContent=n||'';if(!$('#lname').options.length)call('loginNames').then(r=>{fillSel($('#lname'),r.names,'Select your name');if(!r.names.length)$('#ln').textContent='No one can sign in yet. The administrator must add users on the Users tab, type a PIN for each, and run hashPins().'}).catch(e=>$('#ln').textContent=e.message+' Reload the page to try again.')}
+function login(n){clearNotes();show($('#login'),1);$('#ln').textContent=n||'';if(!$('#lname').options.length)call('loginNames').then(r=>{fillSel($('#lname'),r.names,'Select your name');if(!r.names.length)$('#ln').textContent='No one can sign in yet. The administrator must add users on the Users tab, type a PIN for each, and run hashPins().'}).catch(e=>$('#ln').textContent=e.message+' Reload the page to try again.')}
 $('#login').onsubmit=e=>{e.preventDefault();if(!$('#lname').value){$('#ln').textContent='Select your name first.';return}if(!$('#lpin').value.trim()){$('#ln').textContent='Enter your PIN.';return}
  const b=$('#lgo');b.disabled=true;$('#ln').textContent='';
  call('login',$('#lname').value,$('#lpin').value.trim()).then(r=>{setSess(r.token);$('#lpin').value='';show($('#login'),0);show($('#err'),0);B?0:start()})
@@ -128,7 +137,7 @@ $('#login').onsubmit=e=>{e.preventDefault();if(!$('#lname').value){$('#ln').text
 function start(){call('boot').then(r=>{B=r;init()}).catch(e=>{if(!sess)return;const x=$('#err');show(x,1);x.innerHTML=`<h2>Access needed</h2><p>${esc(e.message)}</p>`;login()})}
 sess?start():login();
 function init(){
- const u=B.user,c=B.cfg;show($('#app'),1);$('#me').innerHTML=`${esc(u.name)}<br><span class="mut">${esc(u.role)} · <a href="#" id="so">Sign out</a></span>`;$('#so').onclick=e=>{e.preventDefault();setSess('');location.reload()};
+ const u=B.user,c=B.cfg;show($('#app'),1);try{auditNote(sessionStorage.getItem('dscda_aw')||'')}catch(e){}$('#me').innerHTML=`${esc(u.name)}<br><span class="mut">${esc(u.role)} · <a href="#" id="so">Sign out</a></span>`;$('#so').onclick=e=>{e.preventDefault();setSess('');clearNotes();location.reload()};   // the next person on this browser must not inherit it
  setInterval(()=>{if(document.hidden)return;const t=document.querySelector('.tabs .on').dataset.t;if((t==='mine'||t==='rev')&&$('#det').classList.contains('hide'))load(t)},300000);
  fillSel($('#person'),c.people,'Select person');fillSel($('#dept'),c.depts,'Select department');fillSel($('#nature'),c.natures,'Select nature');
  if(u.role==='EMPLOYEE'){fillSel($('#person'),[u.person]);$('#person').disabled=true;$('#person').insertAdjacentHTML('afterend','<div class="lock">Set by your login</div>');if(!u.person)msg($('#fm'),'Your login has no person name set. Ask the administrator to fill the Person column on the Users tab.','e')}
@@ -139,7 +148,7 @@ function init(){
  $('#mineH').textContent=u.role==='EMPLOYEE'?'My vouchers':'All vouchers';
  $$('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
  $('#nature').onchange=sync;$('#modes').onchange=sync;
- $$('[name=dm]').forEach(r=>r.onchange=destMode);$('#dest').oninput=()=>{destPick=null;rt=null;clearTimeout(tm2);clearTimeout(tm3);show($('#sg'),0);const v=$('#dest').value.trim();
+ $$('[name=dm]').forEach(r=>r.onchange=destMode);$('#dest').oninput=()=>{destPick=null;rt=null;seq++;clearTimeout(tm2);clearTimeout(tm3);show($('#sg'),0);charges();const v=$('#dest').value.trim();
   if(v.length>=3)tm2=setTimeout(()=>suggest(v),MAPS_KEY?250:700);tm3=setTimeout(calc,2500)};
  $('#dest').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(tm3);show($('#sg'),0);calc()}};
  $('#dest').onblur=()=>setTimeout(()=>{show($('#sg'),0);if(!rt&&!$('#dest').readOnly&&$('#dest').value.trim().length>=4){clearTimeout(tm3);calc()}},200);
@@ -149,7 +158,8 @@ function init(){
  $('#f').onsubmit=submit;bar('mine',false);bar('rev',true);
  if(u.role==='MD'){show($('#tNew'),0);tab('rev')}   // the MD only reviews
 }
-function tab(t){Q=[];qi=-1;$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['new','mine','rev','smy'].forEach(s=>show($('#'+s),s===t));show($('#det'),0);
+function tab(t){Q=[];qi=-1;if(!$('#det').classList.contains('hide')){++dvSeq;clearRc()}   // leaving the detail screen also drops its pending work
+ $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));['new','mine','rev','smy'].forEach(s=>show($('#'+s),s===t));show($('#det'),0);
  if(t==='mine'||t==='rev')load(t);if(t==='smy')loadSum()}
 const reload=()=>{const t=document.querySelector('.tabs .on').dataset.t;if(t==='mine'||t==='rev')load(t)};
 const modes=()=>$$('#modes input:checked').map(i=>i.value);
@@ -242,9 +252,9 @@ async function submit(e){e.preventDefault();const fm=$('#fm'),m=modes(),n=$('#na
  try{const fl=await Promise.all(files.map(async f=>({name:f.name,mime:f.type,data:await b64(f)})));
   const r=await call('submitVoucher',{token,person:v('person'),dept:v('dept'),date:v('date'),nature:n,scope:$('#scope').value,modes:n==='Conveyance'?m:[],
    dest:ROUTE.includes(n)?destVal():'',destLabel:destPick?destPick.label:'',trip:$('#trip').value,manualKm:v('manualKm'),amount:v('amount'),remarks:v('remarks'),reason:v('reason'),files:fl});
-  msg(fm,`Voucher submitted. ID: ${r.voucherId}. `+(r.outcome==='AUTO_APPROVED'?'Status: Auto-approved (your claim is within the receipt total). It now goes to Accounts for payment.':r.outcome==='SENT_TO_MD'?'Sent directly to the MD for approval.':'This voucher needs to be checked by Accounts. '+(r.note||'')),r.outcome==='AUTO_APPROVED'||r.outcome==='SENT_TO_MD'?'s':'w');$('#f').reset();files=[];km='';token=newToken();
+  msg(fm,`Voucher submitted. ID: ${r.voucherId}. `+(r.outcome==='AUTO_APPROVED'?'Status: Auto-approved (your claim is within the receipt total). It now goes to Accounts for payment.':r.outcome==='SENT_TO_MD'?'Sent directly to the MD for approval.':'This voucher needs to be checked by Accounts. '+(r.note||'')),r.outcome==='AUTO_APPROVED'||r.outcome==='SENT_TO_MD'?'s':'w');auditNote(r.auditWarning||'');$('#f').reset();files=[];km='';token=newToken();
   $('#date').value=$('#date').max;rt=null;destGps='';destPick=null;$('#dest').readOnly=false;show($('#gpsn'),0);drawFiles();fm.scrollIntoView({behavior:'smooth'})
- }catch(x){bad(x.message+' Nothing was submitted twice; you can press Submit again.')}
+ }catch(x){bad(x.message+" We couldn't confirm whether the voucher was saved. Check your voucher list before trying again; if you retry, use this form so the same submission token is sent (that usually stops a second copy).")}   // the token is kept for a retry
  finally{btn.disabled=false;btn.textContent='Submit voucher'}}
 
 /* ---------- spend summary ---------- */
@@ -256,25 +266,28 @@ function setPeriod(){const p=$('#sp').value;if(p==='c')return;const T=new Date()
  else if(p==='y'){a=`${M>=4?Y:Y-1}-04-01`;b=T}
  $('#sfr').value=a;$('#sto').value=b}
 const SCOPE_T={'In Delhi':'In station (Delhi)','Outside Delhi':'Outside Delhi'},SUMH=['Category','Vouchers','Submitted','Verified by checker','Approved by MD','Auto-approved','Paid (MD-approved)','Paid (auto-approved)'],VH=['Voucher ID','Voucher date','Person','Department','Nature','Conveyance','Where','Category','Status','Claimed (Rs)','Counted amount (Rs)','Checker','MD','Remarks'];
-function loadSum(){const el=$('#smyL');el.innerHTML='<p class="mut">Loading…</p>';
+let sumSeq=0;
+function loadSum(){const my=++sumSeq,el=$('#smyL');el.innerHTML='<p class="mut">Loading…</p>';
  call('summary',{from:$('#sfr').value,to:$('#sto').value,name:($('#snm')||{}).value||''}).then(r=>{
+  if(my!==sumSeq)return;   // a newer filter request already owns this panel
   const sn=$('#snm');if(sn){const cur=sn.value;sn.innerHTML='<option value="">All people</option>'+(r.names||[]).map(n=>`<option>${esc(n)}</option>`).join('');sn.value=cur}
   if(!r.total||r.total.sub===undefined||r.total.auto===undefined)throw new Error('The server is still running the old Code.gs. In Apps Script choose Deploy, Manage deployments, Edit (pencil), Version: New version, Deploy. Then reload this page with Ctrl+F5.');
   const t=r.total,row=(c,x)=>`<td>${c}</td><td>${x.n}</td><td>${inr(x.sub)}</td><td>${inr(x.ver)}</td><td>${inr(x.apr)}</td><td>${inr(x.auto)}</td><td>${inr(x.paid)}</td><td>${inr(x.paidAuto)}</td>`;
   el.innerHTML=`<div class="chips"><span>Submitted: <b>${inr(t.sub)}</b></span><span>Verified by checker: <b>${inr(t.ver)}</b></span><span>Approved by MD: <b>${inr(t.apr)}</b></span><span>Auto-approved: <b>${inr(t.auto)}</b></span><span>Paid (MD-approved): <b>${inr(t.paid)}</b></span><span>Paid (auto-approved): <b>${inr(t.paidAuto)}</b></span><span>Vouchers: <b>${t.n}</b></span></div>`+
   r.sections.map(s=>`<h3 style="margin:14px 0 6px">${SCOPE_T[s.scope]}</h3><div style="overflow-x:auto"><table class="tb"><tr>${SUMH.map(x=>`<th>${x}</th>`).join('')}</tr>${s.rows.map(x=>`<tr>${row(esc(x.cat),x)}</tr>`).join('')}<tr class="t">${row('Total',s)}</tr></table></div>`).join('')+
   '<div class="note">Each voucher is counted once, at its current stage. Submitted: waiting for the checker. Verified by checker: waiting for the MD. Approved by MD: approved by the MD and waiting for payment. Auto-approved: approved automatically by the system (receipt covered the claim) and waiting for payment. Paid (MD-approved) and Paid (auto-approved): payment done, split by how the voucher was approved. Amounts are the verified amount, or the claimed amount where none was verified. Returned and rejected vouchers are left out of these totals but appear in the downloaded voucher list. A voucher with more than one conveyance mode is shown under "Mixed". Vouchers made before the "Where was this?" field existed count as In Delhi.</div>'})
- .catch(e=>el.innerHTML=`<div class="msg e">${esc(e.message)}</div>`)}
+ .catch(e=>{if(my!==sumSeq)return;el.innerHTML=`<div class="msg e">${esc(e.message)}</div>`})}
 let dlBusy=false;
 const sf=v=>typeof v==='string'&&/^[=+\-@]/.test(v)?"'"+v:v;
 const csvCell=v=>{v=String(v==null?'':v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 function loadXlsx(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the Excel library. Check your network, or use CSV.'));document.head.appendChild(s)})}
+const sfRow=r=>r.map(c=>sf(c));   // same protection for every text cell; numbers pass through untouched
 function buildAoa(d){const t=d.total,sum=[['DSCDA voucher spend summary'],['Period',(d.from||'start')+' to '+(d.to||'today')],['Person',d.personLabel],['Generated',d.generated+' by '+d.who],[]];
  d.sections.forEach(s=>{sum.push([SCOPE_T[s.scope]]);sum.push(SUMH);s.rows.forEach(x=>sum.push([x.cat,x.n,x.sub,x.ver,x.apr,x.auto,x.paid,x.paidAuto]));sum.push(['Total',s.n,s.sub,s.ver,s.apr,s.auto,s.paid,s.paidAuto]);sum.push([])});
  sum.push(['All vouchers',t.n,t.sub,t.ver,t.apr,t.auto,t.paid,t.paidAuto]);
- const ppl=[['Person','Vouchers','Submitted','Verified by checker','Approved by MD','Auto-approved','Paid (MD-approved)','Paid (auto-approved)']].concat(d.people.map(p=>[sf(p.person),p.n,p.sub,p.ver,p.apr,p.auto,p.paid,p.paidAuto]),[['Total',t.n,t.sub,t.ver,t.apr,t.auto,t.paid,t.paidAuto]]);
- const vch=[VH].concat(d.rows.map(r=>r.map((c,i)=>sf(i===8?stl(c):c))));return{sum,ppl,vch}}
+ const ppl=[['Person','Vouchers','Submitted','Verified by checker','Approved by MD','Auto-approved','Paid (MD-approved)','Paid (auto-approved)']].concat(d.people.map(p=>[p.person,p.n,p.sub,p.ver,p.apr,p.auto,p.paid,p.paidAuto]),[['Total',t.n,t.sub,t.ver,t.apr,t.auto,t.paid,t.paidAuto]]);
+ const vch=[VH].concat(d.rows.map(r=>r.map((c,i)=>i===8?stl(c):c)));return{sum:sum.map(sfRow),ppl:ppl.map(sfRow),vch:vch.map(sfRow)}}
 function printDoc(all){let h='',open=false;const close=()=>{if(open){h+='</table>';open=false}};
  all.forEach(r=>{if(!r.length){close();return}if(r.length===1){close();h+=`<h3>${esc(r[0])}</h3>`;return}
   if(!open){h+='<table>';open=true}const hd=r.length>2&&['Category','Person','Voucher ID'].includes(r[0]);
@@ -297,25 +310,25 @@ async function doExport(f){if(dlBusy)return;dlBusy=true;const bs=$$('#dlb button
 const fmtD=d=>{const x=new Date(d+'T00:00:00');return isNaN(x)?esc(d):x.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};
 const ACT_L={SUBMITTED:'Verify',VERIFIED:'Approve',APPROVED:'Mark paid',AUTO_APPROVED:'Mark paid'};
 const bulkOK=v=>v.canAct&&(v.status!=='SUBMITTED'||!v.flags.length);   // clean vouchers only; warnings must be opened one by one
-const rowH=v=>`<div class="row" data-id="${esc(v.id)}" tabindex="0" role="button">${bulkOK(v)?`<div class="ck" onclick="event.stopPropagation()"><input type="checkbox" data-ck="${esc(v.id)}" aria-label="Select ${esc(v.id)}"></div>`:''}<div class="rm"><b>${esc(v.id)}</b>${esc(v.person)} · ${esc(v.nature)}<br><span class="mut">${fmtD(v.date)}${v.desc?' · '+esc(String(v.desc).slice(0,60)):''}</span></div><div style="text-align:right"><b>${inr(v.amount)}</b><span class="pill ${esc(v.status)}">${esc(stl(v.status))}</span>${v.status==='SUBMITTED'&&!v.canAct?'<br><small class="mut">needs checking</small>':''}${v.canAct?`<br><span class="act">${{SUBMITTED:'Verify',VERIFIED:'Review &amp; approve',APPROVED:'Mark paid',AUTO_APPROVED:'Mark paid'}[v.status]||'Open'} →</span>`:''}</div></div>`;
-let SEL=new Set(),Q=[],qi=-1,curId='';const RC={};
-function list(el,items,empty){SEL.clear();const n=items.filter(v=>v.canAct).length;
+const rowH=v=>`<div class="row" data-id="${esc(v.id)}" tabindex="0" role="button">${bulkOK(v)?`<div class="ck" onclick="event.stopPropagation()"><input type="checkbox" data-ck="${esc(v.id)}"${SEL.has(v.id)?' checked':''} aria-label="Select ${esc(v.id)}"></div>`:''}<div class="rm"><b>${esc(v.id)}</b>${esc(v.person)} · ${esc(v.nature)}<br><span class="mut">${fmtD(v.date)}${v.desc?' · '+esc(String(v.desc).slice(0,60)):''}</span></div><div style="text-align:right"><b>${inr(v.amount)}</b><span class="pill ${esc(v.status)}">${esc(stl(v.status))}</span>${v.status==='SUBMITTED'&&!v.canAct?'<br><small class="mut">needs checking</small>':''}${v.canAct?`<br><span class="act">${{SUBMITTED:'Verify',VERIFIED:'Review &amp; approve',APPROVED:'Mark paid',AUTO_APPROVED:'Mark paid'}[v.status]||'Open'} →</span>`:''}</div></div>`;
+let SEL=new Set(),Q=[],qi=-1,curId='';const RC={};let rcSeq=0,shown=new Set(),dvSeq=0;
+function list(el,items,empty){SEL=new Set(items.filter(v=>v.canAct&&bulkOK(v)&&SEL.has(v.id)).map(v=>v.id));const n=items.filter(v=>v.canAct).length;
  const tb=n?`<div class="bulk"><button type="button" class="btn sec" data-q>Review one by one (${n})</button><button type="button" class="btn sec" data-all>Select all ready</button><button type="button" class="btn sec hide" data-bulk></button></div>`:'';
  el.innerHTML=tb+(items.length?items.map(rowH).join(''):`<p class="mut">${empty}</p>`);
  $$('#'+el.id+' .row').forEach(r=>{r.onclick=()=>{Q=[];open(r.dataset.id)};r.onkeydown=e=>{if(e.key==='Enter'&&e.target===r){Q=[];open(r.dataset.id)}}});
  $$('#'+el.id+' [data-ck]').forEach(c=>c.onchange=()=>{c.checked?SEL.add(c.dataset.ck):SEL.delete(c.dataset.ck);selUi(el)});
  const q=el.querySelector('[data-q]');if(q)q.onclick=()=>{Q=items.filter(v=>v.canAct).map(v=>v.id);open(Q[0])};
  const al=el.querySelector('[data-all]');if(al)al.onclick=()=>{const cks=$$('#'+el.id+' [data-ck]'),on=SEL.size<cks.length;cks.forEach(c=>{c.checked=on;on?SEL.add(c.dataset.ck):SEL.delete(c.dataset.ck)});selUi(el)};
- const bk=el.querySelector('[data-bulk]');if(bk)bk.onclick=()=>bulkGo(el,items)}
+ const bk=el.querySelector('[data-bulk]');if(bk)bk.onclick=()=>bulkGo(el,items);selUi(el)}
 function selUi(el){const b=el.querySelector('[data-bulk]');if(!b)return;show(b,SEL.size>0);b.textContent=`Process selected (${SEL.size})`}
 async function bulkGo(el,items){const ids=[...SEL];if(!ids.length)return;
  const c={};ids.forEach(i=>{const v=items.find(x=>x.id===i);if(v){const k=ACT_L[v.status];c[k]=(c[k]||0)+1}});
  if(!confirm(Object.keys(c).map(k=>`${k}: ${c[k]}`).join('\n')+'\n\nProceed? Each one is recorded in the audit history. Use "Mark paid" only if payment has been made.'))return;
- const bk=el.querySelector('[data-bulk]');$$('#'+el.id+' button').forEach(b=>b.disabled=true);let done=0;const sk=[];
- try{for(let i=0;i<ids.length;i+=15){bk.textContent=`Processing ${Math.min(i+15,ids.length)} of ${ids.length}…`;const r=await call('bulkAct',{ids:ids.slice(i,i+15)});done+=r.done;sk.push(...r.skipped)}}
+ const bk=el.querySelector('[data-bulk]');$$('#'+el.id+' button').forEach(b=>b.disabled=true);let done=0,auditOk=true;const sk=[];
+ try{for(let i=0;i<ids.length;i+=20){if(bk)bk.textContent=`Processing ${Math.min(i+20,ids.length)} of ${ids.length}…`;const r=await call('bulkAct',{ids:ids.slice(i,i+20)});done+=r.done;if(r.auditOk===false)auditOk=false;sk.push(...r.skipped)}}
  catch(e){sk.push({id:'Stopped',why:e.message})}
  await load(el.id.replace(/L$/,''));
- el.insertAdjacentHTML('afterbegin',`<div class="msg ${sk.length?'w':'s'}" role="alert">${done} voucher(s) processed.${sk.length?' Skipped: '+sk.map(s=>esc(s.id)+' ('+esc(s.why)+')').join('; '):''}</div>`)}
+ el.insertAdjacentHTML('afterbegin',`<div class="msg ${sk.length||!auditOk?'w':'s'}" role="alert">${done} of ${ids.length} voucher(s) processed.${sk.length?' Not processed: '+sk.map(s=>esc(s.id)+' ('+esc(s.why)+')').join('; '):''}${auditOk?'':' The audit entry for this batch could not be saved: tell Accounts before relying on it.'}</div>`)}
 const STS=['SUBMITTED','VERIFIED','APPROVED','AUTO_APPROVED','RETURNED','REJECTED','COMPLETED'];let tmr;
 function bar(id,pending){const nm=B.user.role!=='EMPLOYEE',el=$('#fb_'+id);
  el.innerHTML=(nm?`<div><label for="${id}n">Name</label><select id="${id}n"><option value="">All names</option></select></div>`:'')+
@@ -325,13 +338,15 @@ function bar(id,pending){const nm=B.user.role!=='EMPLOYEE',el=$('#fb_'+id);
  el.querySelectorAll('select,input').forEach(x=>x.oninput=()=>{clearTimeout(tmr);tmr=setTimeout(()=>load(id),x.id.endsWith('q')?350:60)});
  el.insertAdjacentHTML('afterend',`<div class="dlv">${[['xlsx','Download Excel'],['csv','Download CSV'],['pdf','Print / PDF']].map(x=>`<button type="button" class="btn sec" data-vf="${x[0]}">${x[1]}</button>`).join('')}</div><div id="dlm_${id}"></div>`);
  el.nextElementSibling.querySelectorAll('button').forEach(b=>b.onclick=()=>doVExport(id,b.dataset.vf))}
-function load(id){const el=$('#'+id+'L'),g=k=>($('#'+id+k)||{}).value||'',rv=id==='rev',staff=B.user.role!=='EMPLOYEE';
+let listSeq={};
+function load(id){const my=listSeq[id]=(listSeq[id]||0)+1,el=$('#'+id+'L'),g=k=>($('#'+id+k)||{}).value||'',rv=id==='rev',staff=B.user.role!=='EMPLOYEE';
  el.innerHTML='<p class="mut">Loading…</p>';
  return call('listVouchers',{scope:rv?'review':staff?'all':'mine',status:g('s'),name:g('n'),from:g('f'),to:g('t'),text:g('q')}).then(r=>{
+  if(my!==listSeq[id])return;   // an older filter response must not overwrite newer results
   const s=$('#'+id+'n');if(s){const cur=s.value;s.innerHTML='<option value="">All names</option>'+(r.names||[]).map(n=>`<option>${esc(n)}</option>`).join('');s.value=cur}
   if(rv)$('#sum').innerHTML=Object.keys(r.summary.counts).map(k=>`<span>${esc(stl(k))}: <b>${r.summary.counts[k]}</b></span>`).join('')+`<span>No receipt: <b>${r.summary.missing}</b></span>`;
   list(el,r.items,g('s')==='PENDING'?'Nothing is waiting for your action. Set Status to "All" to see every voucher.':'Nothing matches these filters.');if(r.more)el.insertAdjacentHTML('beforeend','<p class="mut">Showing the latest 150. Narrow the name or dates to see others.</p>')})
- .catch(e=>el.innerHTML=`<div class="msg e">${esc(e.message)}</div>`)}
+ .catch(e=>{if(my!==listSeq[id])return;el.innerHTML=`<div class="msg e">${esc(e.message)}</div>`})}
 
 /* ---------- download the Vouchers tab (follows the filters on screen, full detail) ---------- */
 async function doVExport(id,f){if(dlBusy)return;dlBusy=true;const bs=$$('.dlv button'),mb=$('#dlm_'+id);bs.forEach(b=>b.disabled=true);msg(mb,'');
@@ -349,19 +364,35 @@ async function doVExport(id,f){if(dlBusy)return;dlBusy=true;const bs=$$('.dlv bu
 /* ---------- voucher detail, receipts (parallel + prefetch), review queue ---------- */
 const metroDay=d=>new Date(d+'T00:00:00Z').getUTCDay()===0||B.cfg.holidays.includes(d);
 function b2url(b64,mime){const s=atob(b64),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:mime}))}
-function rcData(id){return RC[id]||(RC[id]=call('getReceipts',id).then(r=>Promise.all(r.files.map(f=>call('getReceiptFile',id,f.i).then(x=>({f,mime:x.mime,u:b2url(x.data,x.mime)})).catch(e=>({f,err:e.message}))))).catch(e=>{delete RC[id];throw e}))}
+function clearRc(){rcSeq++;shown=new Set();Object.keys(RC).forEach(dropRc)}   // leaving the detail screen: no pending receipt draw, and every receipt URL is freed
+function dropRc(k){const p=RC[k];delete RC[k];if(!p||!p.then)return;   // free the blob URLs of receipts no longer on screen
+ p.then(a=>(a||[]).forEach(x=>{const u=x&&x.u;if(u&&!shown.has(u)){try{URL.revokeObjectURL(u)}catch(e){}}}),()=>{})}   // never revoke a URL the view is showing now
+const bundleData=id=>call('getReceiptBundle',id).then(async r=>{const out=[];
+ for(const f of r.files){if(f.err){out.push({f,err:f.err});continue}
+  if(f.data){out.push({f,mime:f.mime,u:b2url(f.data,f.mime)});continue}
+  try{const x=await call('getReceiptFile',id,f.i);out.push({f,mime:x.mime,u:b2url(x.data,x.mime)})}catch(e){out.push({f,err:e.message})}}
+ return out});
+const oneByOne=id=>call('getReceipts',id).then(r=>Promise.all(r.files.map(f=>call('getReceiptFile',id,f.i).then(x=>({f,mime:x.mime,u:b2url(x.data,x.mime)})).catch(e=>({f,err:e.message})))));
+function rcData(id){const have=RC[id];if(have)return have;   // one request per voucher while it is cached
+ const p=RC[id]=bundleData(id).catch(e=>{if(!/Unknown request|out of date/.test(e.message))throw e;return oneByOne(id)});   // new page, old Code.gs: still show the receipts
+ p.catch(()=>{if(RC[id]===p)delete RC[id]});   // a failed load must not delete a newer request for the same voucher
+ return p}
 async function loadReceipts(id){
- try{const arr=await rcData(id);if(curId!==id||!$('#rc'))return;
+ const my=++rcSeq;      // only the newest load may draw the receipt area; a discarded one must not overwrite it
+ try{const arr=await rcData(id);if(my!==rcSeq||curId!==id||!$('#rc'))return;
+  shown=new Set(arr.map(x=>x&&x.u).filter(Boolean));
   $('#rc').innerHTML=arr.length?arr.map(x=>`<div class="rcf"><b>${esc(x.f.name)}</b>`+(x.err?`<div class="msg e">${esc(x.err)}</div>`:(x.mime==='application/pdf'?`<iframe src="${x.u}" title="${esc(x.f.name)}"></iframe>`:`<img src="${x.u}" alt="${esc(x.f.name)}">`)+`<a href="${x.u}" target="_blank" rel="noopener">Open full size</a>`)+'</div>').join(''):'<p class="mut">No receipt files on record.</p>'
- }catch(e){if($('#rc'))$('#rc').innerHTML=`<div class="msg e">${esc(e.message)}</div>`}}
+ }catch(e){if(my!==rcSeq||curId!==id||!$('#rc'))return;$('#rc').innerHTML=`<div class="msg e">${esc(e.message)}</div>`}}
 const qbar=()=>!Q.length||qi<0?'':`<div class="box" style="margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Voucher ${qi+1} of ${Q.length}</b><button type="button" class="btn sec" id="qp" ${qi?'':'disabled'}>← Previous</button><button type="button" class="btn sec" id="qs" ${qi<Q.length-1?'':'disabled'}>Skip →</button><button type="button" class="btn sec" id="qx">Stop</button></div>`;
 function afterAct(id){if(!Q.length){back();return}const i=Q.indexOf(id);if(i<0){back();return}Q.splice(i,1);if(!Q.length){qi=-1;back();return}open(Q[Math.min(i,Q.length-1)])}
-function back(){const d=$('#det'),t=document.querySelector('.tabs .on').dataset.t;show(d,0);show($('#'+t),1);load(t);window.scrollTo(0,0)}
-function open(id){const d=$('#det'),t=document.querySelector('.tabs .on').dataset.t;show($('#'+t),0);show(d,1);d.innerHTML='<p class="mut">Loading…</p>';window.scrollTo(0,0);
- curId=id;qi=Q.length?Q.indexOf(id):-1;
- const keep=[id].concat(qi>=0?Q.slice(qi+1,qi+3):[]);Object.keys(RC).forEach(k=>{if(!keep.includes(k))delete RC[k]});
+function back(){++dvSeq;clearRc();   // a pending voucher detail and its receipts belong to the screen being left
+ const d=$('#det'),t=document.querySelector('.tabs .on').dataset.t;show(d,0);show($('#'+t),1);load(t);window.scrollTo(0,0)}
+function open(id){const my=++dvSeq,d=$('#det'),t=document.querySelector('.tabs .on').dataset.t;show($('#'+t),0);show(d,1);d.innerHTML='<p class="mut">Loading…</p>';window.scrollTo(0,0);
+ curId=id;qi=Q.length?Q.indexOf(id):-1;shown=new Set();   // the receipt area above was replaced, so its URLs are no longer in use
+ const keep=[id].concat(qi>=0?Q.slice(qi+1,qi+3):[]);Object.keys(RC).forEach(k=>{if(!keep.includes(k))dropRc(k)});   // the detail view above no longer shows them
  keep.forEach(k=>rcData(k).catch(()=>{}));        // starts loading receipts now, in parallel with the voucher details
- call('getVoucher',id).then(r=>{const v=r.v,st=v.status,own=/Own Motorcycle|Own car/.test(v.modes),metro=/Metro/.test(v.modes);
+ call('getVoucher',id).then(r=>{if(my!==dvSeq||curId!==id)return;   // a newer voucher (or the list) owns this screen now
+  const v=r.v,st=v.status,own=/Own Motorcycle|Own car/.test(v.modes),metro=/Metro/.test(v.modes);
   const lbl=ACT_L[st],pay=st==='APPROVED'||st==='AUTO_APPROVED';
   d.innerHTML=`<button type="button" class="btn sec" id="bk" style="margin-bottom:12px">← Back to list</button>${qbar()}<h2>${esc(v.id)} <span class="pill ${esc(st)}">${esc(stl(st))}</span></h2><div id="dm"></div><dl>
   <dt>Person</dt><dd>${esc(v.person)} · ${esc(v.dept)}</dd><dt>Date</dt><dd>${esc(v.date)} (submitted ${esc(v.ts)})</dd><dt>Nature</dt><dd>${esc(v.nature)} ${esc(v.modes)}</dd><dt>Where</dt><dd>${esc(v.scope)}</dd>
@@ -389,6 +420,6 @@ function open(id){const d=$('#det'),t=document.querySelector('.tabs .on').datase
    if(a==='advance'&&pay&&!confirm('Mark as paid? Only do this once payment has been made.'))return;
    $$('#det button').forEach(x=>x.disabled=true);
    call('actOnVoucher',{id:v.id,action:a,comment:$('#cm').value,verified:$('#ver')?$('#ver').value:'',km:$('#rkm')&&$('#rkm').value!==String(v.km)?$('#rkm').value:''})
-    .then(()=>afterAct(v.id)).catch(e=>{msg($('#dm'),e.message,'e');msg($('#dm2'),e.message,'e');$('#dm2').scrollIntoView({behavior:'smooth',block:'center'});$$('#det button').forEach(x=>x.disabled=false)})})
- }).catch(e=>d.innerHTML=`<button type="button" class="btn sec" onclick="back()">← Back to list</button><div class="msg e" style="margin-top:10px">${esc(e.message)}</div>`)}
+    .then(r=>{auditNote(r.auditWarning||'');afterAct(v.id)}).catch(e=>{msg($('#dm'),e.message,'e');msg($('#dm2'),e.message,'e');$('#dm2').scrollIntoView({behavior:'smooth',block:'center'});$$('#det button').forEach(x=>x.disabled=false)})})
+ }).catch(e=>{if(my!==dvSeq||curId!==id)return;d.innerHTML=`<button type="button" class="btn sec" onclick="back()">← Back to list</button><div class="msg e" style="margin-top:10px">${esc(e.message)}</div>`})}
 </script></body></html>
