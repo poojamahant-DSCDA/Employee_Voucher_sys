@@ -48,7 +48,7 @@ textarea{min-height:90px;resize:vertical}
 .pill.AUTO_APPROVED{background:#EDE7F6;color:#5E35B1}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chips span{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:6px 12px;font-size:13px}
 .sg{position:absolute;left:0;right:0;top:100%;z-index:5;margin-top:4px;background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(24,55,99,.14);max-height:260px;overflow:auto}.sg div{padding:11px 14px;cursor:pointer;font-size:15px;border-top:1px solid var(--bd)}.sg div:first-child{border-top:0}.sg div:hover{background:var(--pale)}
-.fb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:12px}.fb>div{min-width:0}.fb label{font-size:12px;color:var(--mut);font-weight:600;display:block;margin-bottom:3px}.fb select,.fb input{padding:11px 12px;font-size:16px}
+.fb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:12px}.fb>div{min-width:0}.fb label{font-size:12px;color:var(--mut);font-weight:600;display:block;margin-bottom:3px}.fb select,.fb input{padding:11px 12px;font-size:16px}#fb_mine .rst,#fb_rev .rst{display:flex;align-items:flex-end;justify-content:flex-end}
 .flt{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:8px}
 dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 10px;font-size:14px}@media(max-width:420px){dl{grid-template-columns:1fr;gap:0}dt{margin-top:8px;font-size:12px}}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
 .acts{display:grid;gap:8px;margin-top:12px}
@@ -99,7 +99,7 @@ dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 10px;font-size
  .detg>.card{padding:16px 18px}.detg>.dr{position:sticky;top:70px}}
 @media(max-width:999px){.rcv{height:56vh;min-height:240px}.detbar .am{margin-left:0;text-align:left}.ln{grid-template-columns:1fr;gap:2px}.ln>span{padding-top:0}}
 .bulk,.dlv{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.ck{flex:none;padding:2px 10px 0 0}.ck input{width:22px;height:22px;padding:0}.rm{flex:1}
-@media(min-width:640px){.fb{grid-template-columns:repeat(5,minmax(0,1fr))}.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}.flt{grid-template-columns:200px 1fr}.acts{grid-template-columns:2fr 1fr 1fr}}
+@media(min-width:640px){.fb{grid-template-columns:repeat(5,minmax(0,1fr))}#fb_mine,#fb_rev{grid-template-columns:repeat(3,minmax(0,1fr))}#fb_mine .rst,#fb_rev .rst{grid-column:1/-1}.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}.flt{grid-template-columns:200px 1fr}.acts{grid-template-columns:2fr 1fr 1fr}}
 </style></head><body><div class="wrap">
 <div class="bar"><div class="logo">DC</div><div><b>DSCDA</b><small>Voucher desk</small></div><div class="me" id="me"></div></div>
 <form id="login" class="card hide"><h2>Sign in</h2><div class="f"><label for="lname">Your name</label><select id="lname"></select></div>
@@ -357,7 +357,7 @@ const rowH=v=>`<div class="row" data-id="${esc(v.id)}" tabindex="0" role="button
 let SEL=new Set(),Q=[],qi=-1,curId='',curV=null,rcSel=0;const RC={};let rcSeq=0,shown=new Set(),dvSeq=0,bulkBusy=false;
 function list(el,items,empty){SEL=new Set(items.filter(v=>v.canAct&&bulkOK(v)&&SEL.has(v.id)).map(v=>v.id));const n=items.filter(v=>v.canAct).length;
  const tb=n?`<div class="bulk"><button type="button" class="btn sec" data-q>Review one by one (${n})</button><button type="button" class="btn sec" data-all>Select all ready</button><button type="button" class="btn sec hide" data-bulk></button></div><div class="box hide" data-prog aria-live="polite" style="margin:0 0 12px"></div>`:'';
- el.innerHTML=tb+(items.length?items.map(rowH).join(''):`<p class="mut">${empty}</p>`);
+ el.innerHTML=tb+(items.length?items.map(rowH).join(''):`<p class="mut">${esc(empty)}</p><button type="button" class="btn sec" data-rst>Reset filters</button>`);const rsz=el.querySelector('[data-rst]');if(rsz)rsz.onclick=()=>resetBar(el.id.replace(/L$/,''));
  $$('#'+el.id+' .row').forEach(r=>{r.onclick=()=>{Q=[];open(r.dataset.id)};r.onkeydown=e=>{if(e.key==='Enter'&&e.target===r){Q=[];open(r.dataset.id)}}});
  $$('#'+el.id+' [data-ck]').forEach(c=>c.onchange=()=>{c.checked?SEL.add(c.dataset.ck):SEL.delete(c.dataset.ck);selUi(el)});
  const q=el.querySelector('[data-q]');if(q)q.onclick=()=>{Q=items.filter(v=>v.canAct).map(v=>v.id);open(Q[0])};
@@ -378,23 +378,25 @@ async function bulkGo(el,items){const ids=[...SEL];if(!ids.length)return;
  finally{bulkBusy=false;if(prog)show(prog,0)}
  await load(el.id.replace(/L$/,''));
  el.insertAdjacentHTML('afterbegin',`<div class="msg ${sk.length||!auditOk?'w':'s'}" role="alert">${done} of ${ids.length} voucher(s) processed.${sk.length?' Not processed: '+sk.map(s=>esc(s.id)+' ('+esc(s.why)+')').join('; '):''}${auditOk?'':' The audit entry for this batch could not be saved: tell Accounts before relying on it.'}</div>`)}
-const STS=['SUBMITTED','VERIFIED','APPROVED','AUTO_APPROVED','RETURNED','REJECTED','COMPLETED'];let tmr;
+const STS=['SUBMITTED','VERIFIED','APPROVED','AUTO_APPROVED','RETURNED','REJECTED','COMPLETED'];let tmr;const TYPES=()=>((B&&B.cfg&&B.cfg.natures)||[]).map(n=>String(n).trim()).filter(Boolean);   // the natures the server accepts: the Type filter offers exactly these, never an invented value
+function resetBar(id){['n','f','t','q'].forEach(k=>{const x=$('#'+id+k);if(x)x.value=''});['y','s'].forEach(k=>{const x=$('#'+id+k);if(x)x.value='ALL'});clearTimeout(tmr);load(id)}   // clears this tab's filters and reloads its list only
 function bar(id,pending){const nm=B.user.role!=='EMPLOYEE',el=$('#fb_'+id);
  el.innerHTML=(nm?`<div><label for="${id}n">Name</label><select id="${id}n"><option value="">All names</option></select></div>`:'')+
  `<div><label for="${id}f">Voucher date from</label><input type="date" id="${id}f"></div><div><label for="${id}t">Voucher date to</label><input type="date" id="${id}t"></div>
- <div><label for="${id}s">Status</label><select id="${id}s">${pending?'<option value="PENDING">My action</option>':''}<option value="ALL">All</option>${STS.map(x=>`<option value="${x}">${stl(x)}</option>`).join('')}</select></div>
- <div><label for="${id}q">Search</label><input id="${id}q" placeholder="Voucher ID"></div>`;
- el.querySelectorAll('select,input').forEach(x=>x.oninput=()=>{clearTimeout(tmr);tmr=setTimeout(()=>load(id),x.id.endsWith('q')?350:60)});
+ <div><label for="${id}y">Voucher type</label><select id="${id}y"><option value="ALL">All types</option>${TYPES().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></div>
+ <div><label for="${id}s">Status</label><select id="${id}s">${pending?'<option value="PENDING">My action</option>':''}<option value="ALL">All statuses</option>${STS.map(x=>`<option value="${x}">${stl(x)}</option>`).join('')}</select></div>
+ <div><label for="${id}q">Search</label><input id="${id}q" placeholder="Voucher ID"></div><div class="rst"><button type="button" class="btn sec" data-rst>Reset filters</button></div>`;
+ el.querySelector('[data-rst]').onclick=()=>resetBar(id);el.querySelectorAll('select,input').forEach(x=>x.oninput=()=>{clearTimeout(tmr);tmr=setTimeout(()=>load(id),x.id.endsWith('q')?350:60)});
  el.insertAdjacentHTML('afterend',`<div class="dlv">${[['xlsx','Download Excel'],['csv','Download CSV'],['pdf','Print / PDF']].map(x=>`<button type="button" class="btn sec" data-vf="${x[0]}">${x[1]}</button>`).join('')}</div><div id="dlm_${id}"></div>`);
  el.nextElementSibling.querySelectorAll('button').forEach(b=>b.onclick=()=>doVExport(id,b.dataset.vf))}
 let listSeq={};
 function load(id){const my=listSeq[id]=(listSeq[id]||0)+1,el=$('#'+id+'L'),g=k=>($('#'+id+k)||{}).value||'',rv=id==='rev',staff=B.user.role!=='EMPLOYEE';
  el.innerHTML='<p class="mut">Loading…</p>';
- return call('listVouchers',{scope:rv?'review':staff?'all':'mine',status:g('s'),name:g('n'),from:g('f'),to:g('t'),text:g('q')}).then(r=>{
+ return call('listVouchers',{scope:rv?'review':staff?'all':'mine',status:g('s'),nature:g('y'),name:g('n'),from:g('f'),to:g('t'),text:g('q')}).then(r=>{
   if(my!==listSeq[id])return;   // an older filter response must not overwrite newer results
   const s=$('#'+id+'n');if(s){const cur=s.value;s.innerHTML='<option value="">All names</option>'+(r.names||[]).map(n=>`<option>${esc(n)}</option>`).join('');s.value=cur}
   if(rv)$('#sum').innerHTML=Object.keys(r.summary.counts).map(k=>`<span>${esc(stl(k))}: <b>${r.summary.counts[k]}</b></span>`).join('')+`<span>No receipt: <b>${r.summary.missing}</b></span>`;
-  list(el,r.items,g('s')==='PENDING'?'Nothing is waiting for your action. Set Status to "All" to see every voucher.':'Nothing matches these filters.');if(r.more)el.insertAdjacentHTML('beforeend','<p class="mut">Showing the latest 150. Narrow the name or dates to see others.</p>')})
+  const flt=g('y')!=='ALL'||g('s')!=='ALL'||!!g('n')||!!g('f')||!!g('t')||!!g('q');list(el,r.items,g('s')==='PENDING'?'Nothing is waiting for your action. Set Status to "All statuses" to see every voucher.':flt?'No vouchers match these filters. Use Reset filters to see the whole list.':'No vouchers yet.');if(r.more)el.insertAdjacentHTML('beforeend','<p class="mut">Showing the latest 150. Narrow the type, name or dates to see others.</p>')})
  .catch(e=>{if(my!==listSeq[id])return;el.innerHTML=`<div class="msg e">${esc(e.message)}</div>`})}
 
 /* ---------- download the Vouchers tab (follows the filters on screen, full detail) ---------- */
@@ -402,7 +404,7 @@ async function doVExport(id,f){if(dlBusy)return;dlBusy=true;const bs=$$('.dlv bu
  try{
   if(f==='xlsx')await loadXlsx();
   const g=k=>($('#'+id+k)||{}).value||'';
-  const d=await call('exportVouchers',{status:g('s'),name:g('n'),from:g('f'),to:g('t'),text:g('q')});
+  const d=await call('exportVouchers',{status:g('s'),nature:g('y'),name:g('n'),from:g('f'),to:g('t'),text:g('q')});
   const si=d.head.indexOf('Status'),aoa=[d.head].concat(d.rows.map(r=>r.map((c,i)=>sf(i===si?stl(c):c)))),base='DSCDA_vouchers_'+(g('f')||'start')+'_to_'+(g('t')||'today');
   if(f==='xlsx'){const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=d.head.map(()=>({wch:18}));XLSX.utils.book_append_sheet(wb,ws,'Vouchers');XLSX.writeFile(wb,base+'.xlsx')}
   else if(f==='csv')saveBlob(new Blob(['\ufeff'+aoa.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),base+'.csv');
