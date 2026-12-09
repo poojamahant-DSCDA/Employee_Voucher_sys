@@ -187,11 +187,22 @@ const inr=n=>n===''||n==null||isNaN(n)?'—':'₹'+Number(n).toLocaleString('en-
 const stl=s=>String(s).replace(/_/g,' ');   // AUTO_APPROVED -> AUTO APPROVED
 const PERF=window.__perf=[];
 window.__perfReport=()=>{const by={};PERF.forEach(p=>{(by[p.fn]=by[p.fn]||[]).push(p)});const med=a=>{a=a.filter(x=>typeof x==='number').sort((x,y)=>x-y);return a.length?a[a.length>>1]:null};
- const rows=Object.keys(by).map(fn=>({fn,calls:by[fn].length,page_ms_median:med(by[fn].map(p=>p.ms)),page_ms_max:Math.max(...by[fn].map(p=>p.ms)),server_ms_median:med(by[fn].map(p=>p.srv)),server_steps:(by[fn].filter(p=>p.t&&p.t.length).pop()||{t:[]}).t.join(' ')}));   // server_steps = the last call's named backend timings (no voucher or person data)
+ const rows=Object.keys(by).map(fn=>({fn,calls:by[fn].length,page_ms_median:med(by[fn].map(p=>p.ms)),page_ms_max:Math.max(...by[fn].map(p=>p.ms)),server_ms_median:med(by[fn].map(p=>p.srv)),net_ms_median:med(by[fn].map(p=>p.net)),parse_ms_median:med(by[fn].map(p=>p.parse)),proc_ms_median:med(by[fn].map(p=>p.proc)),total_ms_median:med(by[fn].map(p=>p.total)),fail:by[fn].filter(p=>p.ok===false).length,fail_kind:((by[fn].filter(p=>p.ok===false).pop())||{}).fail||'',server_steps:(by[fn].filter(p=>p.t&&p.t.length).pop()||{t:[]}).t.join(' ')}));   // server_steps = the last call's named backend timings (no voucher or person data)
  console.table(rows);return JSON.stringify(rows)};
-function call(fn,...a){const t0=performance.now();return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a,token:sess})})
- .then(r=>r.json()).catch(()=>{throw new Error('Connection problem. Check your network and try again.')})
- .then(r=>{PERF.push({fn,ms:Math.round(performance.now()-t0),srv:r&&r._ms,t:r&&r._t});if(PERF.length>500)PERF.shift();if(r.auth){setSess('');login('Your session expired. Sign in again; your form is kept.')}if(r.ok===false)throw new Error(r.error);return r});}
+// Phase 1 profiler helpers: they run only when typed in the browser console, so startup sends nothing extra.
+window.__perfServer=()=>call('perfReport').then(r=>{console.table(r.functions);console.log('profiler own cost per request (ms):',r.profiler);return r});   // admin login only
+window.__perfSave=()=>call('perfReport').then(s=>{const blob=new Blob([JSON.stringify({generated:new Date().toISOString(),frontend:PERF,server:s},null,2)],{type:'application/json'});saveBlob(blob,'dscda_perf_'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.json');return s});
+function call(fn,...a){const t0=performance.now();let stage='network';   // tells a failed fetch apart from a bad JSON body
+ return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a,token:sess})})
+ .then(r=>{const t1=performance.now();stage='json';return r.json().then(j=>{const t2=performance.now();stage='done';return{r:j,net:t1-t0,parse:t2-t1,t2:t2}})})   // net = request sent to headers received; parse = JSON.parse duration
+ .catch(()=>{const el=Math.round(performance.now()-t0);   // failed fetch or failed JSON parse: recorded, then the same message as before is thrown
+  PERF.push({fn:fn,ms:el,srv:null,t:null,net:el,parse:0,proc:0,total:el,ok:false,fail:stage==='json'?'json':'network'});
+  if(PERF.length>500)PERF.shift();
+  throw new Error('Connection problem. Check your network and try again.')})
+ .then(x=>{const r=x.r,rec={fn:fn,ms:Math.round(performance.now()-t0),srv:r&&r._ms,t:r&&r._t,net:Math.round(x.net),parse:Math.round(x.parse),proc:0,total:0,ok:!!(r&&r.ok!==false),fail:r&&r.ok===false?'api':''};
+  PERF.push(rec);if(PERF.length>500)PERF.shift();
+  setTimeout(()=>{const end=performance.now();rec.proc=Math.round(end-x.t2);rec.total=Math.round(end-t0)},0);   // the caller's own drawing runs before this timer, so proc is an estimate (see limitations)
+  if(r.auth){setSess('');login('Your session expired. Sign in again; your form is kept.')}if(r.ok===false)throw new Error(r.error);return r});}
 let B,files=[],token,km='';
 const newToken=()=>(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2,12));
 const fillSel=(el,arr,ph)=>{el.innerHTML=(ph?`<option value="">${ph}</option>`:'')+arr.map(x=>`<option>${esc(x)}</option>`).join('')};
